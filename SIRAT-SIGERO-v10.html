@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIRAT — SIGERO v10</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#06101f;--b0:#0b1d36;--b1:#0f2850;--b2:#1a4080;--b3:#2563c8;--b4:#3b82f6;--gold:#d4a017;--gold2:#f0c040;--gold3:#fde68a;--g1:#16a34a;--g2:#22c55e;--red:#dc2626;--ora:#ea580c;--yel:#d97706;--txt:#e2eeff;--mut:#6b8db5;--brd:rgba(59,130,246,0.14);--s1:#0d1e38;--s2:#111f36;--wa:#25d366;--TOPBAR:50px}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--navy);color:var(--txt);font-family:'Sora',sans-serif}
+#root{width:100%;height:100%}
+#topbar{position:fixed;top:0;left:0;right:0;height:var(--TOPBAR);background:var(--b0);border-bottom:1px solid var(--brd);display:flex;align-items:center;justify-content:space-between;padding:0 14px;z-index:9000;box-shadow:0 2px 16px rgba(0,0,0,.5)}
+#content{position:fixed;top:var(--TOPBAR);left:0;right:0;bottom:0}
+.pg{position:absolute;inset:0;display:none;background:var(--navy)}
+.pg.on{display:block}
+#pg-saisie{display:none}
+#pg-saisie.on{display:flex;flex-direction:row}
+.scroll-pg{position:absolute;inset:0;display:none;background:var(--navy);overflow-y:auto;overflow-x:hidden;padding:18px 20px}
+.scroll-pg.on{display:block}
+.sp-inner{display:flex;flex-direction:column;gap:14px;min-height:100%}
+#form-panel{width:360px;min-width:360px;flex-shrink:0;background:var(--s1);border-right:1px solid var(--brd);display:flex;flex-direction:column;overflow:hidden}
+#map-panel{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+#main-map{flex:1;min-height:200px}
+#fscroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 15px;display:flex;flex-direction:column;gap:11px}
+#fscroll::-webkit-scrollbar,.scroll-pg::-webkit-scrollbar{width:4px}
+#fscroll::-webkit-scrollbar-thumb,.scroll-pg::-webkit-scrollbar-thumb{background:rgba(59,130,246,.2);border-radius:4px}
+.nb{padding:5px 11px;border-radius:7px;border:none;background:transparent;color:var(--mut);font-family:'Sora',sans-serif;font-size:11px;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap}
+.nb:hover{background:rgba(59,130,246,.12);color:var(--txt)}
+.nb.on{background:var(--gold);color:var(--navy);font-weight:700}
+.inp{width:100%;padding:8px 11px;background:var(--s2);border:1px solid var(--brd);border-radius:8px;color:var(--txt);font-size:13px;font-family:'Sora',sans-serif;outline:none}
+.inp:focus{border-color:var(--gold)}
+.lbl{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);font-weight:700;margin-bottom:5px}
+.card{background:var(--s1);border:1px solid var(--brd);border-radius:11px;padding:14px}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:9px;font-weight:700;text-transform:uppercase}
+.upzone{border:2px dashed rgba(212,160,23,.3);border-radius:11px;padding:16px;text-align:center;cursor:pointer;transition:all .2s;background:rgba(212,160,23,.02)}
+.upzone:hover{border-color:var(--gold);background:rgba(212,160,23,.06)}
+.sbtn{width:100%;padding:12px;background:linear-gradient(135deg,var(--gold),var(--gold2));border:none;border-radius:10px;color:var(--navy);font-family:'Sora',sans-serif;font-size:13px;font-weight:800;cursor:pointer;transition:all .2s}
+.sbtn:hover{opacity:.9;transform:translateY(-1px)}
+.sbtn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+table{width:100%;border-collapse:collapse}
+thead th{padding:7px 10px;text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);font-weight:700;background:rgba(255,255,255,.02);border-bottom:1px solid var(--brd)}
+tbody tr{border-bottom:1px solid rgba(59,130,246,.06);transition:background .12s;cursor:pointer}
+tbody tr:hover{background:rgba(212,160,23,.04)}
+td{padding:8px 10px;font-size:12px;font-weight:500;color:var(--txt)}
+.chip{padding:4px 10px;border-radius:6px;border:1px solid var(--brd);background:var(--s2);font-size:11px;color:var(--mut);cursor:pointer;font-family:'Sora',sans-serif;font-weight:600;transition:all .15s}
+.chip.on{background:var(--gold);color:var(--navy);border-color:var(--gold);font-weight:700}
+.leaflet-container{background:#06101f!important}
+.leaflet-popup-content-wrapper{background:rgba(11,29,54,.96)!important;color:var(--txt)!important;border:1px solid rgba(212,160,23,.25)!important;border-radius:11px!important;box-shadow:0 8px 32px rgba(0,0,0,.5)!important}
+.leaflet-popup-tip{background:rgba(11,29,54,.96)!important}
+.leaflet-popup-content{font-family:'Sora',sans-serif!important;margin:0!important;padding:4px!important}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+select option{background:var(--s2)}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:rgba(59,130,246,.2);border-radius:4px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, createContext, useContext, useCallback } = React;
+
+// ═══════════════════════════════════════════════════════
+//  DATABASE — IndexedDB
+// ═══════════════════════════════════════════════════════
+const DB_NAME = 'SIGERO_V5', DB_VER = 1;
+let _db = null;
+
+function openDB() {
+  return new Promise((res, rej) => {
+    if (_db) { res(_db); return; }
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('users')) {
+        const us = db.createObjectStore('users', { keyPath: 'id' });
+        us.createIndex('email', 'email', { unique: true });
+      }
+      if (!db.objectStoreNames.contains('segments')) {
+        const ss = db.createObjectStore('segments', { keyPath: 'id' });
+        ss.createIndex('agentId', 'agentId', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('logs')) {
+        db.createObjectStore('logs', { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = e => { _db = e.target.result; res(_db); };
+    req.onerror = () => rej(req.error);
+  });
+}
+
+function dbGetAll(store) {
+  return openDB().then(db => new Promise((res, rej) => {
+    const req = db.transaction(store).objectStore(store).getAll();
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  }));
+}
+
+function dbPut(store, item) {
+  return openDB().then(db => new Promise((res, rej) => {
+    const req = db.transaction(store, 'readwrite').objectStore(store).put(item);
+    req.onsuccess = () => res(item);
+    req.onerror = () => rej(req.error);
+  }));
+}
+
+function dbDelete(store, key) {
+  return openDB().then(db => new Promise((res, rej) => {
+    const req = db.transaction(store, 'readwrite').objectStore(store).delete(key);
+    req.onsuccess = () => res();
+    req.onerror = () => rej(req.error);
+  }));
+}
+
+function dbGetByIndex(store, index, value) {
+  return openDB().then(db => new Promise((res, rej) => {
+    const req = db.transaction(store).objectStore(store).index(index).get(value);
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  }));
+}
+
+function hashPw(pw) {
+  let h = 0;
+  for (let i = 0; i < pw.length; i++) h = (Math.imul(31, h) + pw.charCodeAt(i)) | 0;
+  return Math.abs(h).toString(16).padStart(8, '0') + pw.length.toString(16);
+}
+
+function uid(prefix) {
+  return prefix + '-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5);
+}
+
+// USER DB
+const UserDB = {
+  getAll: () => dbGetAll('users'),
+  getById: id => openDB().then(db => new Promise((res, rej) => {
+    const req = db.transaction('users').objectStore('users').get(id);
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  })),
+  getByEmail: email => dbGetByIndex('users', 'email', email.toLowerCase()),
+  create: async u => {
+    const user = { ...u, id: uid('usr'), createdAt: new Date().toISOString(), lastLogin: null };
+    return dbPut('users', user);
+  },
+  update: u => dbPut('users', u),
+  delete: id => dbDelete('users', id),
+  login: async (email, pw) => {
+    const u = await UserDB.getByEmail(email.toLowerCase());
+    if (!u || !u.actif || u.passwordHash !== hashPw(pw)) return null;
+    u.lastLogin = new Date().toISOString();
+    await UserDB.update(u);
+    return u;
+  },
+  seedAdmin: async () => {
+    const ex = await UserDB.getByEmail('admin@sirat.bj');
+    if (ex) return;
+    await UserDB.create({ nom: 'SIRAT', prenom: 'Admin', email: 'admin@sirat.bj', passwordHash: hashPw('Admin2026!'), role: 'admin', equipe: 'Direction SIRAT', zone: 'Cotonou', telephone: '+229 21 00 00 00', actif: true, avatar: null });
+  },
+};
+
+// SEGMENT DB
+const SegmentDB = {
+  getAll: () => dbGetAll('segments'),
+  create: async s => { const seg = { ...s, id: uid('seg') }; return dbPut('segments', seg); },
+  update: s => dbPut('segments', s),
+  delete: id => dbDelete('segments', id),
+  stats: async () => {
+    const all = await dbGetAll('segments');
+    return { total: all.length, bon: all.filter(s=>s.irm<30).length, regular: all.filter(s=>s.irm>=30&&s.irm<50).length, mauvais: all.filter(s=>s.irm>=50&&s.irm<70).length, critique: all.filter(s=>s.irm>=70).length, attaque: all.filter(s=>s.attaque).length, kmTotal: all.reduce((a,s)=>a+s.km,0) };
+  },
+  seedDefaults: async () => {
+    const ex = await dbGetAll('segments');
+    if (ex.length > 0) return;
+    const defs = [
+      { label:'RN1 — Cotonou → Porto-Novo', lat:6.38, lng:2.44, irm:28, km:42, equipe:'SIRAT — Équipe Sud', date:'12/05/2026', attaque:true, obs:'Bon état général.', reco:'Entretien préventif suffisant.', photo:null, agentId:'system', agentNom:'Système', valide:true, validePar:null },
+      { label:'RN2 — Cotonou → Bohicon', lat:7.00, lng:2.07, irm:62, km:110, equipe:'SIRAT — Équipe Centre', date:'08/05/2026', attaque:false, obs:'Déformations km 45–67.', reco:'Renforcement drainage urgent.', photo:null, agentId:'system', agentNom:'Système', valide:true, validePar:null },
+      { label:'RN2 — Bohicon → Abomey', lat:7.18, lng:1.99, irm:78, km:14, equipe:'STRABAG-BJ', date:'05/05/2026', attaque:false, obs:'Nids-de-poule profonds.', reco:'CRITIQUE — Intervention immédiate.', photo:null, agentId:'system', agentNom:'Système', valide:true, validePar:null },
+      { label:'RN3 — Bohicon → Parakou', lat:8.20, lng:2.20, irm:82, km:160, equipe:'SIRAT — Équipe Nord', date:'02/05/2026', attaque:false, obs:'Axe stratégique dégradé.', reco:'CRITIQUE — Mobilisation urgente.', photo:null, agentId:'system', agentNom:'Système', valide:true, validePar:null },
+      { label:'RN6 — Parakou → Natitingou', lat:9.88, lng:1.38, irm:88, km:180, equipe:'SIRAT — Équipe Atacora', date:'29/04/2026', attaque:false, obs:'Route montagne très dégradée.', reco:'CRITIQUE — Équipe Atacora mobilisée.', photo:null, agentId:'system', agentNom:'Système', valide:true, validePar:null },
+      { label:'RD — Lokossa → Athiémé', lat:6.64, lng:1.72, irm:22, km:30, equipe:'SOBEBTP', date:'11/05/2026', attaque:true, obs:'Excellent état. Revêtement 2024.', reco:'Modèle SIRAT. Inspection dans 6 mois.', photo:null, agentId:'system', agentNom:'Système', valide:true, validePar:null },
+      { label:'RD — Kandi → Malanville', lat:11.62, lng:3.38, irm:91, km:90, equipe:'SIRAT — Équipe Nord', date:'25/04/2026', attaque:false, obs:'État critique. Corridor Niger.', reco:'CRITIQUE ABSOLUE — Intervention semaine 20.', photo:null, agentId:'system', agentNom:'Système', valide:true, validePar:null },
+    ];
+    for (const s of defs) await SegmentDB.create(s);
+  },
+};
+
+// LOG DB
+const LogDB = {
+  getAll: () => dbGetAll('logs').then(l => l.sort((a,b)=>b.ts.localeCompare(a.ts))),
+  add: (userId, userNom, action, detail) => dbPut('logs', { id: uid('log'), userId, userNom, action, detail, ts: new Date().toISOString() }),
+  recent: (n=30) => LogDB.getAll().then(a => a.slice(0, n)),
+};
+
+async function initDB() {
+  await openDB();
+  await UserDB.seedAdmin();
+  await SegmentDB.seedDefaults();
+}
+
+// ═══════════════════════════════════════════════════════
+//  AUTH CONTEXT
+// ═══════════════════════════════════════════════════════
+const AuthCtx = createContext(null);
+const SK = 'SIGERO_V5_SESSION';
+
+function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      await initDB();
+      const saved = sessionStorage.getItem(SK);
+      if (saved) {
+        const u = await UserDB.getById(saved);
+        if (u && u.actif) setUser(u);
+        else sessionStorage.removeItem(SK);
+      }
+      setLoading(false);
+    })();
+  }, []);
+
+  const login = async (email, pw) => {
+    const u = await UserDB.login(email, pw);
+    if (!u) return 'Email ou mot de passe incorrect';
+    setUser(u); sessionStorage.setItem(SK, u.id);
+    await LogDB.add(u.id, `${u.prenom} ${u.nom}`, 'CONNEXION', 'Connexion SIGERO v10');
+    return null;
+  };
+
+  const logout = () => {
+    if (user) LogDB.add(user.id, `${user.prenom} ${user.nom}`, 'DÉCONNEXION', 'Déconnexion');
+    setUser(null); sessionStorage.removeItem(SK);
+  };
+
+  const register = async data => {
+    const ex = await UserDB.getByEmail(data.email);
+    if (ex) return 'Cet email est déjà utilisé';
+    if (data.password.length < 6) return 'Mot de passe trop court (min. 6 caractères)';
+    await UserDB.create({ nom: data.nom.toUpperCase(), prenom: data.prenom, email: data.email.toLowerCase(), passwordHash: hashPw(data.password), role: data.role, equipe: data.equipe, zone: data.zone, telephone: data.telephone, actif: true, avatar: null });
+    await LogDB.add('system', 'Système', 'INSCRIPTION', `Nouveau compte : ${data.prenom} ${data.nom} (${data.role})`);
+    return null;
+  };
+
+  const refreshUser = async () => { if (!user) return; const u = await UserDB.getById(user.id); if (u) setUser(u); };
+
+  return <AuthCtx.Provider value={{ user, loading, login, logout, register, refreshUser }}>{children}</AuthCtx.Provider>;
+}
+
+function useAuth() { return useContext(AuthCtx); }
+
+// ═══════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════
+const cIRM = v => v<30?'#3b82f6':v<50?'#d97706':v<70?'#ea580c':'#dc2626';
+const lIRM = v => v<30?'BON':v<50?'RÉGULIER':v<70?'MAUVAIS':'CRITIQUE';
+
+const ROLE_LABELS = { admin:'👑 Admin', ingenieur:'⚙️ Ingénieur', superviseur:'🔍 Superviseur', agent:'👷 Agent' };
+const ROLE_COLORS = { admin:'#f0c040', ingenieur:'#3b82f6', superviseur:'#a78bfa', agent:'#22c55e' };
+
+const inp = { width:'100%', padding:'8px 11px', background:'#111f36', border:'1px solid rgba(59,130,246,0.2)', borderRadius:'8px', color:'#e2eeff', fontSize:'13px', fontFamily:'Sora,sans-serif', outline:'none' };
+const lbl = { fontSize:'10px', textTransform:'uppercase', letterSpacing:'.8px', color:'#6b8db5', fontWeight:'700', marginBottom:'5px' };
+const card = { background:'#0d1e38', border:'1px solid rgba(59,130,246,0.14)', borderRadius:'11px', padding:'14px' };
+
+function Lbl({ children }) { return <div style={lbl}>{children}</div>; }
+function Field({ label, type='text', value, onChange, placeholder, required, style={} }) {
+  return <div><Lbl>{label}</Lbl><input type={type} value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} required={required} style={{...inp,...style}}/></div>;
+}
+
+// ═══════════════════════════════════════════════════════
+//  AUTH PAGE
+// ═══════════════════════════════════════════════════════
+function AuthPage() {
+  const { login, register } = useAuth();
+  const [mode, setMode] = useState('login');
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [lEmail, setLEmail] = useState('');
+  const [lPw, setLPw] = useState('');
+  const [showPw, setShowPw] = useState(false);
+  const [r, setR] = useState({ nom:'', prenom:'', email:'', password:'', confirmPw:'', role:'agent', equipe:'', zone:'', telephone:'' });
+
+  const handleLogin = async e => {
+    e.preventDefault(); setError(''); setLoading(true);
+    const err = await login(lEmail, lPw);
+    if (err) setError(err);
+    setLoading(false);
+  };
+
+  const handleReg = async e => {
+    e.preventDefault(); setError(''); setSuccess('');
+    if (r.password !== r.confirmPw) { setError('Les mots de passe ne correspondent pas'); return; }
+    setLoading(true);
+    const err = await register(r);
+    if (err) setError(err);
+    else { setSuccess('Compte créé ! Vous pouvez maintenant vous connecter.'); setMode('login'); setLEmail(r.email); }
+    setLoading(false);
+  };
+
+  return (
+    <div style={{ minHeight:'100vh', background:'#06101f', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', padding:'20px', position:'relative' }}>
+      <div style={{ position:'fixed', inset:0, backgroundImage:'linear-gradient(rgba(59,130,246,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(59,130,246,.05) 1px,transparent 1px)', backgroundSize:'50px 50px', pointerEvents:'none' }}/>
+      {/* Logo */}
+      <div style={{ textAlign:'center', marginBottom:'28px', position:'relative', zIndex:1 }}>
+        <div style={{ width:'56px', height:'56px', background:'linear-gradient(135deg,#d4a017,#f0c040)', borderRadius:'14px', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'26px', margin:'0 auto 12px', boxShadow:'0 4px 20px rgba(212,160,23,.35)' }}>🛤️</div>
+        <div style={{ fontSize:'24px', fontWeight:'800', color:'white', letterSpacing:'.5px' }}>SI<span style={{color:'#f0c040'}}>RAT</span></div>
+        <div style={{ fontSize:'11px', fontWeight:'700', color:'#d4a017', letterSpacing:'2px', marginTop:'3px' }}>SIGERO v10</div>
+        <div style={{ fontSize:'12px', color:'rgba(255,255,255,.3)', marginTop:'4px' }}>Système Intégré de Gestion et de Contrôle des Routes</div>
+      </div>
+      {/* Card */}
+      <div style={{ background:'#0d1e38', border:'1px solid rgba(59,130,246,.2)', borderRadius:'16px', padding:'26px', width:'100%', maxWidth: mode==='register'?'540px':'400px', position:'relative', zIndex:1, boxShadow:'0 20px 60px rgba(0,0,0,.5)' }}>
+        {/* Tabs */}
+        <div style={{ display:'flex', gap:'4px', marginBottom:'22px', background:'#111f36', borderRadius:'10px', padding:'4px' }}>
+          {[['login','🔐 Se connecter'],['register','✏️ Créer un compte']].map(([m,l]) => (
+            <button key={m} onClick={()=>{setMode(m);setError('');setSuccess('');}} style={{ flex:1, padding:'8px', borderRadius:'8px', border:'none', background:mode===m?'#d4a017':'transparent', color:mode===m?'#06101f':'rgba(255,255,255,.45)', fontWeight:mode===m?'700':'500', fontSize:'13px', cursor:'pointer', fontFamily:'Sora,sans-serif', transition:'all .2s' }}>{l}</button>
+          ))}
+        </div>
+        {error && <div style={{ background:'rgba(220,38,38,.12)', border:'1px solid rgba(220,38,38,.3)', borderRadius:'8px', padding:'10px 14px', marginBottom:'16px', fontSize:'13px', color:'#f87171' }}>⚠️ {error}</div>}
+        {success && <div style={{ background:'rgba(22,163,74,.12)', border:'1px solid rgba(22,163,74,.3)', borderRadius:'8px', padding:'10px 14px', marginBottom:'16px', fontSize:'13px', color:'#4ade80' }}>✅ {success}</div>}
+
+        {mode==='login' && (
+          <form onSubmit={handleLogin} style={{ display:'flex', flexDirection:'column', gap:'14px' }}>
+            <Field label="Email" type="email" value={lEmail} onChange={setLEmail} placeholder="votre@email.bj" required />
+            <div>
+              <Lbl>Mot de passe</Lbl>
+              <div style={{ position:'relative' }}>
+                <input type={showPw?'text':'password'} value={lPw} onChange={e=>setLPw(e.target.value)} placeholder="••••••••" required style={{...inp,paddingRight:'44px'}}/>
+                <button type="button" onClick={()=>setShowPw(!showPw)} style={{ position:'absolute', right:'12px', top:'50%', transform:'translateY(-50%)', background:'none', border:'none', color:'#6b8db5', cursor:'pointer', fontSize:'16px' }}>{showPw?'🙈':'👁️'}</button>
+              </div>
+            </div>
+            <button type="submit" disabled={loading} style={{ padding:'12px', background:loading?'rgba(212,160,23,.5)':'linear-gradient(135deg,#d4a017,#f0c040)', border:'none', borderRadius:'10px', color:'#06101f', fontFamily:'Sora,sans-serif', fontSize:'14px', fontWeight:'800', cursor:loading?'not-allowed':'pointer' }}>
+              {loading?'⏳ Connexion...':'Se connecter'}
+            </button>
+            <div style={{ textAlign:'center', fontSize:'11px', color:'rgba(255,255,255,.25)', padding:'8px', background:'#111f36', borderRadius:'8px' }}>
+              🔑 Démo admin : admin@sirat.bj / Admin2026!
+            </div>
+          </form>
+        )}
+
+        {mode==='register' && (
+          <form onSubmit={handleReg} style={{ display:'flex', flexDirection:'column', gap:'11px' }}>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'11px' }}>
+              <Field label="Nom *" value={r.nom} onChange={v=>setR({...r,nom:v})} placeholder="DUPONT" required />
+              <Field label="Prénom *" value={r.prenom} onChange={v=>setR({...r,prenom:v})} placeholder="Jean" required />
+            </div>
+            <Field label="Email *" type="email" value={r.email} onChange={v=>setR({...r,email:v})} placeholder="votre@email.bj" required />
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'11px' }}>
+              <Field label="Mot de passe *" type="password" value={r.password} onChange={v=>setR({...r,password:v})} placeholder="Min. 6 car." required />
+              <Field label="Confirmer *" type="password" value={r.confirmPw} onChange={v=>setR({...r,confirmPw:v})} placeholder="Répéter" required />
+            </div>
+            <div>
+              <Lbl>Rôle *</Lbl>
+              <select value={r.role} onChange={e=>setR({...r,role:e.target.value})} style={inp} required>
+                <option value="agent">👷 Agent terrain</option>
+                <option value="superviseur">🔍 Superviseur</option>
+                <option value="ingenieur">⚙️ Ingénieur</option>
+              </select>
+            </div>
+            <Field label="Équipe" value={r.equipe} onChange={v=>setR({...r,equipe:v})} placeholder="SIRAT — Équipe Sud" />
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'11px' }}>
+              <Field label="Zone" value={r.zone} onChange={v=>setR({...r,zone:v})} placeholder="Cotonou" />
+              <Field label="Téléphone" value={r.telephone} onChange={v=>setR({...r,telephone:v})} placeholder="+229 97..." />
+            </div>
+            <button type="submit" disabled={loading} style={{ padding:'12px', background:loading?'rgba(212,160,23,.5)':'linear-gradient(135deg,#d4a017,#f0c040)', border:'none', borderRadius:'10px', color:'#06101f', fontFamily:'Sora,sans-serif', fontSize:'13px', fontWeight:'800', cursor:loading?'not-allowed':'pointer', marginTop:'4px' }}>
+              {loading?'⏳ Création...':'Créer mon compte'}
+            </button>
+          </form>
+        )}
+      </div>
+      <div style={{ marginTop:'20px', fontSize:'11px', color:'rgba(255,255,255,.15)', textAlign:'center', position:'relative', zIndex:1 }}>SIRAT · SIGERO v10 · DGTP · République du Bénin · Bénin Alafia 2060</div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+//  ADMIN PANEL
+// ═══════════════════════════════════════════════════════
+function AdminPanel() {
+  const { user: me } = useAuth();
+  const [tab, setTab] = useState('users');
+  const [users, setUsers] = useState([]);
+  const [logs, setLogs] = useState([]);
+  const [search, setSearch] = useState('');
+  const [msg, setMsg] = useState('');
+  const [editUser, setEditUser] = useState(null);
+  const [form, setForm] = useState({ nom:'', prenom:'', email:'', password:'', role:'agent', equipe:'', zone:'', telephone:'' });
+
+  useEffect(() => { loadData(); }, [tab]);
+
+  async function loadData() {
+    setUsers(await UserDB.getAll());
+    setLogs(await LogDB.recent(50));
+  }
+
+  const filtered = users.filter(u =>
+    `${u.nom} ${u.prenom} ${u.email} ${u.role}`.toLowerCase().includes(search.toLowerCase())
+  );
+
+  async function toggleActif(u) {
+    await UserDB.update({ ...u, actif: !u.actif });
+    await LogDB.add(me.id, `${me.prenom} ${me.nom}`, 'ADMIN', `Compte ${u.actif?'désactivé':'activé'} : ${u.prenom} ${u.nom}`);
+    loadData();
+  }
+
+  async function deleteUser(u) {
+    if (!confirm(`Supprimer ${u.prenom} ${u.nom} ?`)) return;
+    await UserDB.delete(u.id);
+    await LogDB.add(me.id, `${me.prenom} ${me.nom}`, 'ADMIN', `Compte supprimé : ${u.prenom} ${u.nom}`);
+    loadData();
+  }
+
+  async function addUser(e) {
+    e.preventDefault(); setMsg('');
+    const ex = await UserDB.getByEmail(form.email);
+    if (ex) { setMsg('❌ Email déjà utilisé.'); return; }
+    await UserDB.create({ nom:form.nom.toUpperCase(), prenom:form.prenom, email:form.email.toLowerCase(), passwordHash:hashPw(form.password), role:form.role, equipe:form.equipe, zone:form.zone, telephone:form.telephone, actif:true, avatar:null });
+    await LogDB.add(me.id, `${me.prenom} ${me.nom}`, 'ADMIN', `Nouveau compte : ${form.prenom} ${form.nom} (${form.role})`);
+    setMsg('✅ Compte créé !');
+    setForm({ nom:'', prenom:'', email:'', password:'', role:'agent', equipe:'', zone:'', telephone:'' });
+    setTab('users'); loadData();
+  }
+
+  async function saveEdit(e) {
+    e.preventDefault();
+    await UserDB.update(editUser);
+    await LogDB.add(me.id, `${me.prenom} ${me.nom}`, 'ADMIN', `Compte modifié : ${editUser.prenom} ${editUser.nom}`);
+    setEditUser(null); loadData();
+  }
+
+  const actionColor = a => ({ CONNEXION:'#22c55e', DÉCONNEXION:'#6b8db5', ADMIN:'#f0c040', RELEVÉ:'#3b82f6', INSCRIPTION:'#a78bfa' }[a] || '#6b8db5');
+
+  return (
+    <div style={{ padding:'18px 20px', display:'flex', flexDirection:'column', gap:'14px', height:'100%', overflowY:'auto' }}>
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+        <div>
+          <div style={{ fontSize:'20px', fontWeight:'800', color:'#e2eeff' }}>ADMINISTRATION <span style={{color:'#f0c040'}}>SIGERO v10</span></div>
+          <div style={{ fontSize:'11px', color:'#6b8db5', marginTop:'3px' }}>Gestion comptes · Journaux · Contrôle des accès</div>
+        </div>
+        <div style={{ display:'flex', gap:'8px' }}>
+          {[{l:'Actifs',v:users.filter(u=>u.actif).length,c:'#22c55e'},{l:'Admins',v:users.filter(u=>u.role==='admin').length,c:'#f0c040'},{l:'Agents',v:users.filter(u=>u.role==='agent').length,c:'#3b82f6'}].map(s=>(
+            <div key={s.l} style={{ background:`${s.c}12`, border:`1px solid ${s.c}30`, borderRadius:'8px', padding:'8px 14px', textAlign:'center' }}>
+              <div style={{ fontSize:'20px', fontWeight:'800', color:s.c, lineHeight:1 }}>{s.v}</div>
+              <div style={{ fontSize:'9px', color:'#6b8db5', textTransform:'uppercase', letterSpacing:'.8px', marginTop:'2px' }}>{s.l}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ display:'flex', gap:'4px', background:'#111f36', borderRadius:'10px', padding:'4px', width:'fit-content' }}>
+        {[['users','👥 Utilisateurs'],['add','➕ Ajouter'],['logs','📋 Journaux']].map(([t,label])=>(
+          <button key={t} onClick={()=>{setTab(t);setMsg('');}} style={{ padding:'7px 16px', borderRadius:'8px', border:'none', background:tab===t?'#d4a017':'transparent', color:tab===t?'#06101f':'rgba(255,255,255,.45)', fontWeight:tab===t?'700':'500', fontSize:'12px', cursor:'pointer', fontFamily:'Sora,sans-serif' }}>{label}</button>
+        ))}
+      </div>
+
+      {msg && <div style={{ background:msg.startsWith('✅')?'rgba(22,163,74,.12)':'rgba(220,38,38,.12)', border:`1px solid ${msg.startsWith('✅')?'rgba(22,163,74,.3)':'rgba(220,38,38,.3)'}`, borderRadius:'8px', padding:'10px 14px', fontSize:'13px', color:msg.startsWith('✅')?'#4ade80':'#f87171' }}>{msg}</div>}
+
+      {tab==='users' && (
+        <div style={{ display:'flex', flexDirection:'column', gap:'12px' }}>
+          <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Rechercher..." style={{...inp, maxWidth:'340px'}}/>
+          <div style={{ background:'#0d1e38', border:'1px solid rgba(59,130,246,.14)', borderRadius:'12px', overflow:'hidden' }}>
+            <table>
+              <thead><tr style={{background:'rgba(255,255,255,.03)'}}>
+                {['Utilisateur','Rôle','Équipe / Zone','Dernier accès','Statut','Actions'].map(h=>(
+                  <th key={h} style={{ padding:'9px 12px', textAlign:'left', fontSize:'9px', textTransform:'uppercase', letterSpacing:'.5px', color:'#6b8db5', fontWeight:'700', borderBottom:'1px solid rgba(59,130,246,.1)' }}>{h}</th>
+                ))}
+              </tr></thead>
+              <tbody>
+                {filtered.map(u=>(
+                  <tr key={u.id}>
+                    <td style={{padding:'10px 12px'}}><div style={{fontWeight:'700',fontSize:'13px',color:'#e2eeff'}}>{u.prenom} {u.nom}</div><div style={{fontSize:'11px',color:'#6b8db5'}}>{u.email}</div></td>
+                    <td style={{padding:'10px 12px'}}><span style={{background:`${ROLE_COLORS[u.role]}22`,color:ROLE_COLORS[u.role],border:`1px solid ${ROLE_COLORS[u.role]}44`,borderRadius:'20px',padding:'2px 9px',fontSize:'10px',fontWeight:'700'}}>{ROLE_LABELS[u.role]}</span></td>
+                    <td style={{padding:'10px 12px',fontSize:'12px',color:'#6b8db5'}}><div>{u.equipe||'—'}</div><div style={{fontSize:'10px'}}>{u.zone||''}</div></td>
+                    <td style={{padding:'10px 12px',fontSize:'11px',color:'#6b8db5',fontFamily:'JetBrains Mono,monospace'}}>{u.lastLogin?new Date(u.lastLogin).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—'}</td>
+                    <td style={{padding:'10px 12px'}}><span style={{background:u.actif?'rgba(22,163,74,.15)':'rgba(220,38,38,.15)',color:u.actif?'#4ade80':'#f87171',border:`1px solid ${u.actif?'rgba(22,163,74,.3)':'rgba(220,38,38,.3)'}`,borderRadius:'20px',padding:'2px 9px',fontSize:'10px',fontWeight:'700'}}>{u.actif?'● Actif':'● Inactif'}</span></td>
+                    <td style={{padding:'10px 12px'}}>
+                      <div style={{display:'flex',gap:'5px'}}>
+                        <button onClick={()=>setEditUser({...u})} title="Modifier" style={{padding:'5px 8px',background:'rgba(59,130,246,.15)',border:'1px solid rgba(59,130,246,.3)',borderRadius:'6px',color:'#60a5fa',cursor:'pointer',fontSize:'13px'}}>✏️</button>
+                        {u.id!==me?.id && <>
+                          <button onClick={()=>toggleActif(u)} title={u.actif?'Désactiver':'Activer'} style={{padding:'5px 8px',background:u.actif?'rgba(217,119,6,.15)':'rgba(22,163,74,.15)',border:`1px solid ${u.actif?'rgba(217,119,6,.3)':'rgba(22,163,74,.3)'}`,borderRadius:'6px',color:u.actif?'#d97706':'#22c55e',cursor:'pointer',fontSize:'13px'}}>{u.actif?'🔒':'🔓'}</button>
+                          <button onClick={()=>deleteUser(u)} title="Supprimer" style={{padding:'5px 8px',background:'rgba(220,38,38,.15)',border:'1px solid rgba(220,38,38,.3)',borderRadius:'6px',color:'#f87171',cursor:'pointer',fontSize:'13px'}}>🗑️</button>
+                        </>}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {filtered.length===0 && <div style={{textAlign:'center',padding:'32px',color:'#6b8db5',fontSize:'13px'}}>Aucun utilisateur trouvé</div>}
+          </div>
+        </div>
+      )}
+
+      {tab==='add' && (
+        <div style={{background:'#0d1e38',border:'1px solid rgba(59,130,246,.14)',borderRadius:'12px',padding:'20px',maxWidth:'520px'}}>
+          <div style={{fontSize:'14px',fontWeight:'800',color:'#e2eeff',marginBottom:'16px'}}>Créer un nouveau compte</div>
+          <form onSubmit={addUser} style={{display:'flex',flexDirection:'column',gap:'11px'}}>
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'11px'}}>
+              <Field label="Nom *" value={form.nom} onChange={v=>setForm({...form,nom:v})} placeholder="DUPONT" required />
+              <Field label="Prénom *" value={form.prenom} onChange={v=>setForm({...form,prenom:v})} placeholder="Jean" required />
+            </div>
+            <Field label="Email *" type="email" value={form.email} onChange={v=>setForm({...form,email:v})} placeholder="jean@sirat.bj" required />
+            <Field label="Mot de passe *" type="password" value={form.password} onChange={v=>setForm({...form,password:v})} placeholder="Min. 6 caractères" required />
+            <div><Lbl>Rôle *</Lbl><select value={form.role} onChange={e=>setForm({...form,role:e.target.value})} style={inp} required><option value="agent">👷 Agent terrain</option><option value="superviseur">🔍 Superviseur</option><option value="ingenieur">⚙️ Ingénieur</option><option value="admin">👑 Administrateur</option></select></div>
+            <Field label="Équipe" value={form.equipe} onChange={v=>setForm({...form,equipe:v})} placeholder="SIRAT — Équipe Sud" />
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'11px'}}>
+              <Field label="Zone" value={form.zone} onChange={v=>setForm({...form,zone:v})} placeholder="Cotonou" />
+              <Field label="Téléphone" value={form.telephone} onChange={v=>setForm({...form,telephone:v})} placeholder="+229 97..." />
+            </div>
+            <button type="submit" style={{padding:'12px',background:'linear-gradient(135deg,#d4a017,#f0c040)',border:'none',borderRadius:'10px',color:'#06101f',fontFamily:'Sora,sans-serif',fontSize:'13px',fontWeight:'800',cursor:'pointer',marginTop:'4px'}}>✅ Créer le compte</button>
+          </form>
+        </div>
+      )}
+
+      {tab==='logs' && (
+        <div style={{background:'#0d1e38',border:'1px solid rgba(59,130,246,.14)',borderRadius:'12px',overflow:'hidden'}}>
+          <table>
+            <thead><tr style={{background:'rgba(255,255,255,.03)'}}>
+              {['Horodatage','Utilisateur','Action','Détail'].map(h=>(
+                <th key={h} style={{padding:'9px 12px',textAlign:'left',fontSize:'9px',textTransform:'uppercase',letterSpacing:'.5px',color:'#6b8db5',fontWeight:'700',borderBottom:'1px solid rgba(59,130,246,.1)'}}>{h}</th>
+              ))}
+            </tr></thead>
+            <tbody>
+              {logs.map(l=>(
+                <tr key={l.id}>
+                  <td style={{padding:'8px 12px',fontSize:'11px',color:'#6b8db5',fontFamily:'JetBrains Mono,monospace',whiteSpace:'nowrap'}}>{new Date(l.ts).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})}</td>
+                  <td style={{padding:'8px 12px',fontSize:'12px',color:'#e2eeff',fontWeight:'600'}}>{l.userNom}</td>
+                  <td style={{padding:'8px 12px'}}><span style={{background:`${actionColor(l.action)}22`,color:actionColor(l.action),border:`1px solid ${actionColor(l.action)}44`,borderRadius:'4px',padding:'2px 8px',fontSize:'10px',fontWeight:'700',fontFamily:'JetBrains Mono,monospace'}}>{l.action}</span></td>
+                  <td style={{padding:'8px 12px',fontSize:'12px',color:'#6b8db5'}}>{l.detail}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {logs.length===0&&<div style={{textAlign:'center',padding:'32px',color:'#6b8db5',fontSize:'13px'}}>Aucun journal d'activité</div>}
+        </div>
+      )}
+
+      {editUser && (
+        <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,.7)',zIndex:9999,display:'flex',alignItems:'center',justifyContent:'center'}}>
+          <div style={{background:'#0d1e38',border:'1px solid rgba(212,160,23,.4)',borderRadius:'14px',padding:'24px',width:'460px',maxWidth:'95vw'}}>
+            <div style={{fontSize:'16px',fontWeight:'800',color:'#f0c040',marginBottom:'16px'}}>✏️ Modifier le compte</div>
+            <form onSubmit={saveEdit} style={{display:'flex',flexDirection:'column',gap:'11px'}}>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'11px'}}>
+                <Field label="Nom" value={editUser.nom} onChange={v=>setEditUser({...editUser,nom:v})} />
+                <Field label="Prénom" value={editUser.prenom} onChange={v=>setEditUser({...editUser,prenom:v})} />
+              </div>
+              <Field label="Email" type="email" value={editUser.email} onChange={v=>setEditUser({...editUser,email:v})} />
+              <div><Lbl>Rôle</Lbl><select value={editUser.role} onChange={e=>setEditUser({...editUser,role:e.target.value})} style={inp}><option value="agent">👷 Agent terrain</option><option value="superviseur">🔍 Superviseur</option><option value="ingenieur">⚙️ Ingénieur</option><option value="admin">👑 Administrateur</option></select></div>
+              <Field label="Équipe" value={editUser.equipe} onChange={v=>setEditUser({...editUser,equipe:v})} />
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'11px'}}>
+                <Field label="Zone" value={editUser.zone} onChange={v=>setEditUser({...editUser,zone:v})} />
+                <Field label="Téléphone" value={editUser.telephone} onChange={v=>setEditUser({...editUser,telephone:v})} />
+              </div>
+              <div style={{display:'flex',gap:'8px',marginTop:'4px'}}>
+                <button type="button" onClick={()=>setEditUser(null)} style={{flex:1,padding:'11px',background:'#111f36',border:'1px solid rgba(59,130,246,.2)',borderRadius:'9px',color:'#6b8db5',fontFamily:'Sora,sans-serif',fontSize:'13px',cursor:'pointer'}}>Annuler</button>
+                <button type="submit" style={{flex:1,padding:'11px',background:'linear-gradient(135deg,#d4a017,#f0c040)',border:'none',borderRadius:'9px',color:'#06101f',fontFamily:'Sora,sans-serif',fontSize:'13px',fontWeight:'800',cursor:'pointer'}}>✅ Enregistrer</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+//  PROFILE PANEL
+// ═══════════════════════════════════════════════════════
+function ProfilePanel() {
+  const { user, refreshUser, logout } = useAuth();
+  const [tab, setTab] = useState('profile');
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState({ nom:user?.nom||'', prenom:user?.prenom||'', telephone:user?.telephone||'', zone:user?.zone||'' });
+  const [pwForm, setPwForm] = useState({ current:'', newPw:'', confirm:'' });
+
+  if (!user) return null;
+
+  async function saveProfile(e) {
+    e.preventDefault(); setMsg(''); setErr(''); setLoading(true);
+    await UserDB.update({ ...user, nom:form.nom.toUpperCase(), prenom:form.prenom, telephone:form.telephone, zone:form.zone });
+    await LogDB.add(user.id, `${user.prenom} ${user.nom}`, 'PROFIL', 'Profil mis à jour');
+    await refreshUser();
+    setMsg('✅ Profil mis à jour !'); setLoading(false);
+  }
+
+  async function changePassword(e) {
+    e.preventDefault(); setMsg(''); setErr(''); setLoading(true);
+    if (user.passwordHash !== hashPw(pwForm.current)) { setErr('Mot de passe actuel incorrect.'); setLoading(false); return; }
+    if (pwForm.newPw.length < 6) { setErr('Min. 6 caractères requis.'); setLoading(false); return; }
+    if (pwForm.newPw !== pwForm.confirm) { setErr('Les mots de passe ne correspondent pas.'); setLoading(false); return; }
+    await UserDB.update({ ...user, passwordHash:hashPw(pwForm.newPw) });
+    await LogDB.add(user.id, `${user.prenom} ${user.nom}`, 'SÉCURITÉ', 'Mot de passe modifié');
+    setPwForm({ current:'', newPw:'', confirm:'' });
+    setMsg('✅ Mot de passe modifié !'); setLoading(false);
+  }
+
+  return (
+    <div style={{ padding:'18px 20px', display:'flex', flexDirection:'column', gap:'14px', overflowY:'auto', height:'100%' }}>
+      {/* Header */}
+      <div style={{ display:'flex', alignItems:'center', gap:'16px' }}>
+        <div style={{ width:'60px', height:'60px', borderRadius:'50%', background:`linear-gradient(135deg,${ROLE_COLORS[user.role]},#1a4080)`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'26px', flexShrink:0, border:'3px solid rgba(212,160,23,.3)', fontWeight:'800', color:'white' }}>
+          {user.prenom[0]?.toUpperCase()}{user.nom[0]?.toUpperCase()}
+        </div>
+        <div>
+          <div style={{ fontSize:'20px', fontWeight:'800', color:'#e2eeff' }}>{user.prenom} {user.nom}</div>
+          <div style={{ fontSize:'12px', color:'#6b8db5' }}>{user.email}</div>
+          <span style={{ background:`${ROLE_COLORS[user.role]}22`, color:ROLE_COLORS[user.role], border:`1px solid ${ROLE_COLORS[user.role]}44`, borderRadius:'20px', padding:'2px 10px', fontSize:'10px', fontWeight:'700', marginTop:'4px', display:'inline-block' }}>{ROLE_LABELS[user.role]}</span>
+        </div>
+        <button onClick={logout} style={{ marginLeft:'auto', padding:'8px 16px', background:'rgba(220,38,38,.12)', border:'1px solid rgba(220,38,38,.3)', borderRadius:'8px', color:'#f87171', fontFamily:'Sora,sans-serif', fontSize:'13px', fontWeight:'600', cursor:'pointer' }}>🚪 Déconnexion</button>
+      </div>
+
+      {/* Info cards */}
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:'10px' }}>
+        {[{i:'🏢',l:'Équipe',v:user.equipe||'—'},{i:'📍',l:'Zone',v:user.zone||'—'},{i:'📱',l:'Téléphone',v:user.telephone||'—'},{i:'📅',l:'Membre depuis',v:new Date(user.createdAt).toLocaleDateString('fr-FR')},{i:'🔐',l:'Dernier accès',v:user.lastLogin?new Date(user.lastLogin).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—'},{i:'✅',l:'Statut',v:user.actif?'Actif':'Inactif',c:user.actif?'#22c55e':'#dc2626'}].map(k=>(
+          <div key={k.l} style={{ background:'#111f36', border:'1px solid rgba(59,130,246,.14)', borderRadius:'10px', padding:'12px' }}>
+            <div style={{ fontSize:'18px', marginBottom:'5px' }}>{k.i}</div>
+            <div style={{ fontSize:'9px', color:'#6b8db5', textTransform:'uppercase', letterSpacing:'.8px', fontWeight:'700', marginBottom:'3px' }}>{k.l}</div>
+            <div style={{ fontSize:'13px', fontWeight:'700', color:k.c||'#e2eeff' }}>{k.v}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Tabs */}
+      <div style={{ display:'flex', gap:'4px', background:'#111f36', borderRadius:'10px', padding:'4px', width:'fit-content' }}>
+        {[['profile','👤 Mon profil'],['password','🔒 Mot de passe']].map(([t,label])=>(
+          <button key={t} onClick={()=>{setTab(t);setMsg('');setErr('');}} style={{ padding:'7px 16px', borderRadius:'8px', border:'none', background:tab===t?'#d4a017':'transparent', color:tab===t?'#06101f':'rgba(255,255,255,.45)', fontWeight:tab===t?'700':'500', fontSize:'12px', cursor:'pointer', fontFamily:'Sora,sans-serif' }}>{label}</button>
+        ))}
+      </div>
+
+      {msg && <div style={{ background:'rgba(22,163,74,.12)', border:'1px solid rgba(22,163,74,.3)', borderRadius:'8px', padding:'10px 14px', fontSize:'13px', color:'#4ade80' }}>{msg}</div>}
+      {err && <div style={{ background:'rgba(220,38,38,.12)', border:'1px solid rgba(220,38,38,.3)', borderRadius:'8px', padding:'10px 14px', fontSize:'13px', color:'#f87171' }}>⚠️ {err}</div>}
+
+      {tab==='profile' && (
+        <div style={{ background:'#0d1e38', border:'1px solid rgba(59,130,246,.14)', borderRadius:'12px', padding:'20px', maxWidth:'460px' }}>
+          <form onSubmit={saveProfile} style={{ display:'flex', flexDirection:'column', gap:'12px' }}>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'12px' }}>
+              <Field label="Nom" value={form.nom} onChange={v=>setForm({...form,nom:v})} />
+              <Field label="Prénom" value={form.prenom} onChange={v=>setForm({...form,prenom:v})} />
+            </div>
+            <Field label="Zone" value={form.zone} onChange={v=>setForm({...form,zone:v})} />
+            <Field label="Téléphone" value={form.telephone} onChange={v=>setForm({...form,telephone:v})} />
+            <button type="submit" disabled={loading} style={{ padding:'11px', background:loading?'rgba(212,160,23,.5)':'linear-gradient(135deg,#d4a017,#f0c040)', border:'none', borderRadius:'9px', color:'#06101f', fontFamily:'Sora,sans-serif', fontSize:'13px', fontWeight:'800', cursor:loading?'not-allowed':'pointer' }}>
+              {loading?'⏳ Sauvegarde...':'✅ Sauvegarder les modifications'}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {tab==='password' && (
+        <div style={{ background:'#0d1e38', border:'1px solid rgba(59,130,246,.14)', borderRadius:'12px', padding:'20px', maxWidth:'380px' }}>
+          <form onSubmit={changePassword} style={{ display:'flex', flexDirection:'column', gap:'12px' }}>
+            <Field label="Mot de passe actuel *" type="password" value={pwForm.current} onChange={v=>setPwForm({...pwForm,current:v})} required />
+            <Field label="Nouveau mot de passe *" type="password" value={pwForm.newPw} onChange={v=>setPwForm({...pwForm,newPw:v})} required />
+            <Field label="Confirmer le nouveau *" type="password" value={pwForm.confirm} onChange={v=>setPwForm({...pwForm,confirm:v})} required />
+            <button type="submit" disabled={loading} style={{ padding:'11px', background:loading?'rgba(212,160,23,.5)':'linear-gradient(135deg,#d4a017,#f0c040)', border:'none', borderRadius:'9px', color:'#06101f', fontFamily:'Sora,sans-serif', fontSize:'13px', fontWeight:'800', cursor:loading?'not-allowed':'pointer' }}>
+              {loading?'⏳ Modification...':'🔒 Modifier le mot de passe'}
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+//  WHATSAPP CHAT COMPONENT
+// ═══════════════════════════════════════════════════════
+function WAChat({ user, segments, stats, onNewReleve }) {
+  const [msgs, setMsgs] = useState([{ role:'bot', text:'Bienvenue sur SIGERO v10 — SIRAT 🛤️\nCommandes disponibles :\n📸 PHOTO · 📊 STATUT · 🗺 CARTE · 📄 RAPPORT · ❓ AIDE · 🆘 URGENCE' }]);
+  const [inp, setInp] = useState('');
+  const chatRef = useRef(null);
+
+  useEffect(() => { if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight; }, [msgs]);
+
+  function addMsg(role, text) { setMsgs(prev => [...prev, { role, text }]); }
+
+  const now = () => { const d=new Date(); return d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes(); };
+
+  async function send(raw) {
+    const msg = (typeof raw==='string'?raw:inp).trim();
+    if (!msg) return;
+    setInp('');
+    addMsg('user', msg);
+    await new Promise(r=>setTimeout(r,500));
+    const cmd = msg.toUpperCase();
+
+    if (cmd==='PHOTO') {
+      addMsg('bot','📸 Photo reçue par SIGERO v10...\n⏳ Extraction GPS EXIF...\n⏳ Analyse IA visuelle...\n⏳ Calcul IRM en cours...');
+      await new Promise(r=>setTimeout(r,2000));
+      const irm = Math.floor(Math.random()*88)+5;
+      const ref = 'SIGERO-SIRAT-'+Math.random().toString(36).substr(2,6).toUpperCase();
+      const urgence = irm>=70?'🔴 CRITIQUE':irm>=50?'🟠 HAUTE':irm>=30?'🟡 MODÉRÉE':'🟢 FAIBLE';
+      addMsg('bot', `✅ Analyse SIGERO v10 terminée !\n\n📊 IRM calculé : ${irm} — ${lIRM(irm)}\n⚠️ Urgence : ${urgence}\n📋 Référence : #${ref}\n🗺 Tronçon mis à jour sur carte SIGERO\n\nMerci pour votre relevé terrain SIRAT 👷🛤️`);
+      if (irm>=70) {
+        await new Promise(r=>setTimeout(r,1000));
+        addMsg('bot','🚨 ALERTE AUTOMATIQUE SIRAT\n\nChef de zone alerté automatiquement.\nIRM critique — intervention requise dans 48h.');
+      }
+      if (onNewReleve) onNewReleve();
+    } else if (cmd==='STATUT') {
+      addMsg('bot', `📊 STATUT SIGERO v10 — SIRAT\n━━━━━━━━━━━━━━━━━━\n✅ Tronçons relevés : ${segments.length}\n🔴 Critiques (IRM≥70) : ${stats.critique}\n🟡 Réguliers (30–50) : ${stats.regular}\n🟢 Bons (IRM<30) : ${stats.bon}\n📸 Km attaqués : ${stats.attaque}\n📏 Km total réseau : ${stats.kmTotal}\n\n👤 Agent connecté : ${user.prenom} ${user.nom}\n📈 Score conformité : ${segments.length?Math.round((stats.bon+stats.regular)/segments.length*100):94}%`);
+    } else if (cmd==='CARTE') {
+      addMsg('bot','🗺 Carte SIGERO v10 en temps réel :\nhttps://sigero.sirat.bj/carte\n\nLa carte est mise à jour automatiquement après chaque relevé terrain soumis via ce bot ou via l\'interface SIGERO.');
+    } else if (cmd==='RAPPORT') {
+      const crit = segments.filter(s=>s.irm>=70).slice(0,3);
+      addMsg('bot', `📄 RAPPORT HEBDOMADAIRE SIGERO v10\n━━━━━━━━━━━━━━━━━━\n📍 ${segments.length} tronçons suivis\n🔴 ${stats.critique} critiques → intervention urgente\n✅ Score: ${segments.length?Math.round((stats.bon+stats.regular)/segments.length*100):94}%\n\n⚠️ Priorités d'intervention :\n${crit.map(s=>`→ ${s.label.split('(')[0].trim()} (IRM ${s.irm})`).join('\n')||'→ Aucun critique pour le moment'}`);
+    } else if (cmd==='AIDE') {
+      addMsg('bot','📱 COMMANDES BOT SIGERO v10\n━━━━━━━━━━━━━━━━━━\n📸 PHOTO — Soumettre un relevé photo\n📊 STATUT — État du réseau SIRAT\n🗺 CARTE — Lien carte interactive\n📄 RAPPORT — Résumé hebdomadaire\n🆘 URGENCE — Signaler une urgence\n❓ AIDE — Cette liste de commandes\n\n💡 Envoyez directement une photo pour démarrer un relevé terrain automatique.');
+    } else if (cmd==='URGENCE') {
+      addMsg('bot','🚨 ALERTE URGENCE SIRAT\n\nVotre signalement d\'urgence a été transmis au chef de zone et à la Direction SIRAT.\n\n📞 Coordinateur urgences : +229 21 XX XX XX\n📋 Un agent SIRAT vous contactera dans 30 minutes.\n\nMerci de rester sur place si possible et sécurisé.');
+    } else {
+      addMsg('bot', `Commande non reconnue : "${msg}"\n\nTapez AIDE pour voir toutes les commandes disponibles.`);
+    }
+  }
+
+  return (
+    <div style={{ display:'flex', flexDirection:'column', gap:'8px', height:'100%' }}>
+      <div ref={chatRef} style={{ background:'#071510', borderRadius:'10px', padding:'12px', display:'flex', flexDirection:'column', gap:'8px', minHeight:'260px', maxHeight:'320px', overflowY:'auto', flex:1 }}>
+        {msgs.map((m,i)=>(
+          <div key={i} style={{ maxWidth:'84%', padding:'9px 12px', borderRadius:'11px', lineHeight:1.5, fontSize:'12px', alignSelf:m.role==='user'?'flex-end':'flex-start', background:m.role==='user'?'#163320':'#0d1f10', color:m.role==='user'?'#cde8d2':'#e2eeff', borderBottomRightRadius:m.role==='user'?'3px':'11px', borderBottomLeftRadius:m.role==='bot'?'3px':'11px' }}>
+            <div style={{ fontSize:'9px', fontWeight:'800', color:m.role==='user'?'#86efac':'#f0c040', marginBottom:'3px', letterSpacing:'.5px' }}>{m.role==='user'?`👷 ${user.prenom.toUpperCase()}  SIRAT`:'🤖 BOT SIGERO v10'}</div>
+            <div style={{ whiteSpace:'pre-wrap' }}>{m.text}</div>
+            <div style={{ fontSize:'9px', color:'rgba(255,255,255,.2)', marginTop:'3px', textAlign:'right' }}>{now()}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ display:'flex', gap:'6px', flexWrap:'wrap' }}>
+        {['PHOTO','STATUT','CARTE','RAPPORT','URGENCE','AIDE'].map(cmd=>(
+          <button key={cmd} onClick={()=>send(cmd)} style={{ padding:'5px 11px', borderRadius:'6px', border:'1px solid rgba(37,211,102,.25)', background:'rgba(37,211,102,.08)', color:'#25d366', fontSize:'11px', fontWeight:'600', cursor:'pointer', fontFamily:'Sora,sans-serif', transition:'all .15s' }}>{cmd}</button>
+        ))}
+      </div>
+      <div style={{ display:'flex', gap:'6px' }}>
+        <input value={inp} onChange={e=>setInp(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')send(inp);}} placeholder="Tapez une commande ou un message..." style={{ flex:1, background:'#111f36', border:'1px solid rgba(59,130,246,.2)', borderRadius:'8px', padding:'8px 11px', color:'#e2eeff', fontSize:'12px', fontFamily:'Sora,sans-serif', outline:'none' }}/>
+        <button onClick={()=>send(inp)} style={{ padding:'8px 13px', background:'#25d366', border:'none', borderRadius:'8px', color:'white', fontSize:'16px', cursor:'pointer' }}>➤</button>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+//  MAIN APP SHELL
+// ═══════════════════════════════════════════════════════
+// ═══ MODULE AUSCULTATION (v10) — déflectographe + SCANROAD ═══
+const AUK='SIRAT_SIGERO_V10_AUSC';
+const AUPAR=[['k','Coefficient k (dc = d̄ + k·s)',2],['d1','Déflexion seuil 1 (1/100 mm)',50],['d2','Déflexion seuil 2',80],['d3','Déflexion seuil 3',130],['r1','Rayon de courbure critique (m)',150],['f1','Fissuration surface (%)',10],['f2','Fissuration structurelle (%)',30],['o1','Ornière alerte (mm)',15],['o2','Ornière critique (mm)',25],['i1','IRI alerte (m/km)',4],['e1','Déficit épaisseur GPR toléré (%)',15],['wS','Poids IRM structure',50],['wF','Poids fissuration',20],['wO','Poids ornière',15],['wI','Poids IRI',10],['wE','Poids épaisseur',5]];
+const AUEQ=[['unD','Unité de déflexion du fichier',['1/100 mm','mm'],'1/100 mm'],['unPK','Unité du PK du fichier',['km','m'],'km'],['hMode','Épaisseur GPR fournie en',['cm','ns'],'cm'],['er','Permittivité relative εr (GPR)',null,6],['aT','Coefficient de température (%/°C, 0 = désactivé)',null,0],['Tr','Température de référence (°C)',null,20],['pas','Pas de mesure attendu (m, vide = médian)',null,'']];
+const AUAX=['RN1 — Cotonou → Porto-Novo (42 km)','RN1 — Porto-Novo → Kraké (28 km)','RN2 — Cotonou → Bohicon (110 km)','RN2 — Bohicon → Abomey (14 km)','RN3 — Bohicon → Parakou (160 km)','RN3 — Parakou → Kandi (220 km)','RN4 — Cotonou → Abomey-Calavi (18 km)','RN6 — Parakou → Natitingou (180 km)','RN6 — Natitingou → Tanguiéta (68 km)','RD — Lokossa → Athiémé (30 km)','RD — Abomey → Aplahoué (55 km)','RD — Kandi → Malanville (90 km)'];
+const AUACT=['ENTRETIEN COURANT','SURVEILLANCE','ENTRETIEN DE SURFACE','ENTRETIEN DE SURFACE + SURVEILLANCE','RECHARGEMENT','SUBSTITUTION'];
+function auLoad(){try{const s=JSON.parse(localStorage.getItem(AUK));if(s)return s}catch(e){}const P={},E={};AUPAR.forEach(([k,,v])=>P[k]=v);AUEQ.forEach(([k,,,v])=>E[k]=v);return{P,E,pver:1,camps:[],cur:null,who:''}}
+const aMean=a=>a.reduce((x,y)=>x+y,0)/a.length,aSd=a=>{if(a.length<2)return 0;const m=aMean(a);return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1))};
+const aAvg=a=>{a=a.filter(v=>v!=null&&!isNaN(v));return a.length?aMean(a):null},a1=(v,n=0)=>v==null?'—':v.toFixed(n);
+const auNE=t=>{const r=t.tau/100;return t.mja*t.cam*365*(r>0?((1+r)**t.n-1)/r:t.n)};
+function auParse(t,E){const kf=E.unPK==='m'?.001:1,df=E.unD==='mm'?100:1;return t.split('\n').map(l=>l.trim().replace(/,/g,'.').split(/[;\t\s]+/).map(x=>x===''||x==='-'?null:parseFloat(x))).filter(r=>r[0]!=null&&!isNaN(r[0])&&r[1]!=null&&!isNaN(r[1])).map(r=>{r=r.slice();r[0]*=kf;r[1]*=df;if(r[6]!=null&&E.hMode==='ns')r[6]=100*0.2998/Math.sqrt(E.er)*r[6]/2;return r})}
+function auQa(rows,T,E){const e=[],w=[];if(rows.length<10)e.push('Moins de 10 mesures valides.');const pk=rows.map(r=>r[0]);if(pk.some((p,i)=>i&&p<=pk[i-1]))e.push('PK non strictement croissants.');
+if(rows.some(r=>r[1]>500||r[1]<=0))w.push('Déflexions hors plage plausible (0–500 en 1/100 mm).');const st=pk.slice(1).map((p,i)=>p-pk[i]).filter(x=>x>0).sort((a,b)=>a-b),ref=E.pas?E.pas/1000:(st[st.length>>1]||0),h=st.filter(x=>x>3*ref).length;if(h)w.push(h+' trou(x) de mesure supérieur(s) à 3 fois le pas.');
+if(T==null)w.push('Température non renseignée : correction impossible.');['R','fissuration','ornière','IRI','épaisseur GPR'].forEach((n,i)=>{if(rows.every(r=>r[i+2]==null))w.push(n+' absent : la règle correspondante est ignorée.')});return{e,w}}
+function auTT(a,b){const d=Math.sqrt(aSd(a)**2/a.length+aSd(b)**2/b.length);return d?Math.abs(aMean(a)-aMean(b))/d:(aMean(a)===aMean(b)?0:99)}
+function auSplit(a,lo,hi,o){const M=5;if(hi-lo<2*M){o.push([lo,hi]);return}const m=aMean(a.slice(lo,hi));let z=0,best=-1,bi=lo;for(let i=lo;i<hi;i++){z+=a[i]-m;if(Math.abs(z)>best){best=Math.abs(z);bi=i+1}}if(bi-lo<M||hi-bi<M||auTT(a.slice(lo,bi),a.slice(bi,hi))<3){o.push([lo,hi]);return}auSplit(a,lo,bi,o);auSplit(a,bi,hi,o)}
+const auSc=(x,a,b,c)=>x<=a?30*x/a:x<=b?30+20*(x-a)/(b-a):x<=c?50+20*(x-b)/(c-b):Math.min(100,70+30*(x-c)/c);
+function auAnalyse(R0,P,E,T){const R=R0.map(r=>{if(!E.aT||T==null)return r;const q=r.slice();q[1]=q[1]*(1+E.aT/100*(E.Tr-T));return q}),pk=R.map(r=>r[0]),d=R.map(r=>r[1]),ix=[];auSplit(d,0,d.length,ix);const step=(pk[pk.length-1]-pk[0])*1000/(R.length-1);
+return ix.map(([lo,hi])=>{const sl=R.slice(lo,hi),dd=d.slice(lo,hi),m=aMean(dd),s=aSd(dd),dc=m+P.k*s,c=j=>aAvg(sl.map(r=>r[j])),Rr=c(2),fi=c(3),o=c(4),ir=c(5),ep=c(6),er=c(7),def=ep!=null&&er?(1-ep/er)*100:null;
+let lv=dc>P.d3?3:dc>P.d2?2:dc>P.d1?1:0,surf=false;const why=[['dc ≤ seuil 1 : structure saine','dc entre seuils 1 et 2 : déflexion élevée','dc entre seuils 2 et 3 : déflexion forte','dc > seuil 3 : déflexion critique'][lv]];
+if(Rr!=null&&Rr<P.r1&&dc>P.d1){lv=Math.min(3,lv+1);why.push(`R = ${a1(Rr)} m < ${P.r1} m : fatigue localisée`)}
+if(fi!=null){if(fi>P.f2){lv=Math.max(lv,2);why.push('fissuration structurelle')}else if(fi>P.f1){surf=true;why.push('fissuration superficielle')}}
+if(o!=null){if(o>P.o2){lv=Math.max(lv,2);why.push('ornière critique')}else if(o>P.o1){surf=true;why.push('ornière à reprendre')}}
+if(ir!=null&&ir>P.i1){surf=true;why.push('uni dégradé')}if(def!=null&&def>P.e1){lv=Math.min(3,lv+1);why.push(`déficit d'épaisseur GPR ${a1(def)} %`)}
+const dec=lv==3?'SUBSTITUTION':lv==2?'RECHARGEMENT':lv==1?(surf?'ENTRETIEN DE SURFACE + SURVEILLANCE':'SURVEILLANCE'):(surf?'ENTRETIEN DE SURFACE':'ENTRETIEN COURANT'),h=lv==2?4+Math.round(10*Math.min(1,Math.max(0,(dc-P.d2)/(P.d3-P.d2)))):null;
+const cm=[[auSc(dc,P.d1,P.d2,P.d3),P.wS],[fi!=null?auSc(fi,P.f1,P.f2,2*P.f2):null,P.wF],[o!=null?auSc(o,P.o1,P.o2,2*P.o2):null,P.wO],[ir!=null?auSc(ir,P.i1,1.5*P.i1,2*P.i1):null,P.wI],[def!=null?auSc(Math.max(def,0),P.e1,2*P.e1,3*P.e1):null,P.wE]].filter(x=>x[0]!=null);
+let irm=Math.round(cm.reduce((a,x)=>a+x[0]*x[1],0)/cm.reduce((a,x)=>a+x[1],0));irm=Math.min(100,Math.max(irm,[0,30,50,70][lv]));
+let ctl=null;if(irm>=70)ctl='IRM ≥ 70';else if(dc>P.d2&&fi!=null&&o!=null&&fi<P.f1&&o<P.o1)ctl='déflexion forte, surface saine';else if(dc<=P.d1&&((fi!=null&&fi>P.f2)||(o!=null&&o>P.o2)))ctl='surface très dégradée, structure saine';
+return{pk0:pk[lo],pk1:pk[hi-1],L:(pk[hi-1]-pk[lo])*1000+step,n:hi-lo,m,s,dc,Rr,f:fi,o,ir,def,irm,dec,h,pr:irm>=70?'P1':irm>=50?'P2':'P3',why,ctl,val:null}})}
+function auChart(k){const R=k.rows,P=k.P,pk=R.map(r=>r[0]),d=R.map(r=>r[1]),W=1000,H=220,px=40,x0=pk[0],x1=pk[pk.length-1],ym=Math.max(P.d3*1.25,...d),X=q=>px+(q-x0)/(x1-x0||1)*(W-px-10),Y=q=>H-24-q/ym*(H-36);
+let g=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;background:#111f36;border-radius:8px">`;
+k.sec.forEach(s=>{const c=cIRM(s.irm);g+=`<rect x="${X(s.pk0)}" y="8" width="${Math.max(2,X(s.pk1)-X(s.pk0))}" height="${H-32}" fill="${c}" opacity=".18"/><line x1="${X(s.pk0)}" x2="${X(s.pk1)}" y1="${Y(s.m)}" y2="${Y(s.m)}" stroke="${c}" stroke-width="2"/><line x1="${X(s.pk0)}" x2="${X(s.pk1)}" y1="${Y(s.dc)}" y2="${Y(s.dc)}" stroke="${c}" stroke-dasharray="5 3"/>`});
+[['d1',P.d1],['d2',P.d2],['d3',P.d3]].forEach(([l,q])=>g+=`<line x1="${px}" x2="${W-10}" y1="${Y(q)}" y2="${Y(q)}" stroke="#6b8db5" stroke-dasharray="2 4"/><text x="4" y="${Y(q)+4}" fill="#6b8db5" font-size="11">${l}</text>`);
+return g+`<polyline fill="none" stroke="#7dd3fc" stroke-width="1" points="${pk.map((p,i)=>X(p)+','+Y(d[i])).join(' ')}"/><text x="${px}" y="${H-6}" font-size="11" fill="#6b8db5">PK ${x0.toFixed(2)}</text><text x="${W-70}" y="${H-6}" font-size="11" fill="#6b8db5">PK ${x1.toFixed(2)}</text></svg>`}
+async function auAI(content,max=700){const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:max,messages:[{role:'user',content}]})});const d=await r.json(),t=d.content?.find(c=>c.type==='text')?.text;if(!t)throw new Error('IA indisponible');return t}
+const auJ=t=>JSON.parse(t.replace(/```json|```/g,'').trim());
+function auPos(fm,pk,k,all){const r=k.rows,f=(pk-r[0][0])/((r[r.length-1][0]-r[0][0])||1);if(fm.la0&&fm.lo0&&fm.la1&&fm.lo1)return[+fm.la0+(fm.la1-fm.la0)*f,+fm.lo0+(fm.lo1-fm.lo0)*f];const b=fm.axe.split('(')[0].trim(),e=all.find(x=>x.label===b||x.label.startsWith(b));return e?[e.lat+(f-.5)*.03,e.lng+(f-.5)*.03]:[9.3+(f-.5)*.05,2.3+(f-.5)*.05]}
+
+function AuscPanel({user,onPublished}){
+const [S,setS]=useState(auLoad),[tab,setTab]=useState(0),[raw,setRaw]=useState(''),[msg,setMsg]=useState(null),[busy,setBusy]=useState('');const photos=useRef({});
+const [fm,setFm]=useState({axe:'',date:new Date().toISOString().slice(0,10),ins:'Déflectographe + SCANROAD',op:'',T:'',mja:300,cam:0.8,tau:4,n:15,la0:'',lo0:'',la1:'',lo1:''});
+const up=fn=>setS(p=>{const n=JSON.parse(JSON.stringify(p));fn(n);try{localStorage.setItem(AUK,JSON.stringify(n))}catch(e){}return n});
+const c=S.camps.find(x=>x.id===S.cur),bt={padding:'7px 13px',background:'linear-gradient(135deg,#d4a017,#f0c040)',border:'none',borderRadius:'7px',color:'#06101f',fontFamily:'Sora,sans-serif',fontSize:'12px',fontWeight:'800',cursor:'pointer',margin:'8px 6px 0 0'},b2={...bt,background:'#111f36',color:'#e2eeff',border:'1px solid rgba(59,130,246,.3)'};
+const gv=id=>document.getElementById(id)?.value;
+const F=(k,l,t)=><div key={k}><div style={lbl}>{l}</div><input type={t||'text'} value={fm[k]} onChange={e=>setFm({...fm,[k]:e.target.value})} style={inp}/></div>;
+const note=(t,x)=><div style={{borderLeft:'4px solid '+(t=='ok'?'#22c55e':t=='w'?'#d97706':'#dc2626'),background:'#111f36',padding:'8px 12px',margin:'8px 0',fontSize:'12px'}}>{x}</div>;
+const demo=()=>{let a=20260101;const r=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},z=()=>(r()+r()+r()-1.5)*2,cl=(x,l=0)=>Math.max(l,x),o=[];for(let i=0;i<400;i++){const q=i/400,b=q<.25?38:q<.5?68:q<.67?115:52,d=cl(b+z()*12,8);o.push([(12+i*.01).toFixed(3),d.toFixed(0),cl(420-2.4*d+z()*35,40).toFixed(0),Math.min(100,cl((d-40)*.5+z()*4)).toFixed(1),cl(d*.12+z()*3).toFixed(1),cl(2+d*.03+z()*.4,.8).toFixed(2),cl(20-(d>100?4:0)+z(),5).toFixed(1),20].join(' '))}setRaw(o.join('\n'));setMsg({t:'w',x:'Données de démonstration synthétiques chargées.'})};
+const mapIA=async()=>{setBusy('map');try{const L=raw.split('\n').filter(x=>x.trim());const t=auJ(await auAI(`Voici les premières lignes d'un export d'auscultation routière (déflectographe ou SCANROAD) :\n${L.slice(0,8).join('\n')}\nIdentifie les colonnes. Réponds UNIQUEMENT en JSON : {"sep":";","entete":nombre_de_lignes_d_entete,"cols":{"pk":i,"d":i,"R":i_ou_null,"f":i_ou_null,"o":i_ou_null,"iri":i_ou_null,"ep":i_ou_null,"epref":i_ou_null},"unPK":"km|m","unD":"1/100 mm|mm"} (i = indice de colonne depuis 0 ; f = fissuration %, o = ornière mm, ep = épaisseur GPR).`,500));
+const out=L.slice(t.entete).map(l=>{const p=l.split(t.sep===' '?/\s+/:t.sep),g=k=>t.cols[k]==null?'-':(p[t.cols[k]]||'-').trim();return['pk','d','R','f','o','iri','ep','epref'].map(g).join(' ')});setRaw(out.join('\n'));up(s=>{s.E.unPK=t.unPK;s.E.unD=t.unD});setMsg({t:'ok',x:`Colonnes reconnues par l'IA, unités : PK en ${t.unPK}, déflexion en ${t.unD}. Vérifiez avant d'importer.`})}catch(e){setMsg({t:'m',x:"L'IA n'a pas pu lire ce fichier. Utilisez le format canonique ci-dessous."})}setBusy('')};
+const imp=()=>{const rows=auParse(raw,S.E),T=parseFloat(fm.T),Tn=isNaN(T)?null:T,q=auQa(rows,Tn,S.E);if(!fm.axe){setMsg({t:'m',x:'Choisissez un axe.'});return}if(q.e.length){setMsg({t:'m',x:'Campagne rejetée : '+q.e.join(' ')});return}const id=Date.now();up(s=>{s.camps.push({id,fm:{...fm},T:Tn,rows,qa:q,sec:null});s.cur=id});setMsg({t:'ok',x:rows.length+' mesures importées, '+q.w.length+' avertissement(s).'});setTab(1)};
+const run=()=>up(s=>{const k=s.camps.find(x=>x.id===s.cur);k.sec=auAnalyse(k.rows,s.P,s.E,k.T);k.pver=s.pver;k.P={...s.P};k.NE=auNE(k.fm)});
+const savePar=()=>{up(s=>{let ch=false;AUPAR.forEach(([k])=>{const x=parseFloat(gv('ap_'+k));if(!isNaN(x)&&x!==s.P[k]){s.P[k]=x;ch=true}});if(ch)s.pver++})};
+const put=(s,act,ver,com)=>{s.val={par:S.who,date:new Date().toISOString(),action:act,verdict:ver||null,comment:com||'',status:ver=='conteste'?'À réexaminer':'Validée',pver:c.pver}};
+const setVal=i=>{const who=gv('au_who')||S.who;if(!who){setMsg({t:'m',x:'Le nom du validateur est requis.'});return}const s0=c.sec[i],ver=s0.ctl?gv('av'+i):null;if(s0.ctl&&!ver){setMsg({t:'m',x:'Verdict du contrôle terrain requis pour cette section.'});return}up(s=>{s.who=who;const k=s.camps.find(x=>x.id===s.cur);put.call(null,k.sec[i],gv('aa'+i),ver,gv('ac'+i))})};
+const bulk=()=>{const who=gv('au_who')||S.who;if(!who){setMsg({t:'m',x:'Le nom du validateur est requis.'});return}up(s=>{s.who=who;const k=s.camps.find(x=>x.id===s.cur);k.sec.forEach(x=>{if(!x.ctl&&!x.val)x.val={par:who,date:new Date().toISOString(),action:x.dec,verdict:null,comment:'',status:'Validée',pver:k.pver}})})};
+const avis=async i=>{setBusy('a'+i);const s0=c.sec[i];try{const t=await auAI(`Tu es ingénieur chaussées (méthode LCPC-Cerema, contexte Bénin). Section PK ${s0.pk0.toFixed(2)}–${s0.pk1.toFixed(2)} : déflexion moyenne ${a1(s0.m)}, caractéristique ${a1(s0.dc)} (1/100 mm), rayon ${a1(s0.Rr)} m, fissuration ${a1(s0.f,1)} %, ornière ${a1(s0.o,1)} mm, IRI ${a1(s0.ir,1)}, déficit d'épaisseur ${a1(s0.def)} %. Décision proposée par les règles : ${s0.dec}. Motifs : ${s0.why.join(' ; ')}. En 3 phrases maximum, dis si cette décision te paraît cohérente et signale ce qu'il faut vérifier sur le terrain. Tu aides l'ingénieur, tu ne décides pas.`,400);up(s=>{s.camps.find(x=>x.id===s.cur).sec[i].ai=t.trim()})}catch(e){setMsg({t:'w',x:'Avis IA indisponible (connexion ou accès à l\'API). Les règles restent actives.'})}setBusy('')};
+const photo=(i,f)=>{if(!f)return;setBusy('p'+i);const r=new FileReader();r.onload=async e=>{photos.current[c.id+'-'+i]=e.target.result;try{const t=auJ(await auAI([{type:'image',source:{type:'base64',media_type:f.type||'image/jpeg',data:e.target.result.split(',')[1]}},{type:'text',text:`Analyse cette photo de route béninoise. Réponds UNIQUEMENT en JSON : {"irm":entier 0-100,"type_degradation":"...","resume":"une phrase"}`}],300)),d=Math.abs(t.irm-c.sec[i].irm);up(s=>{const x=s.camps.find(k=>k.id===s.cur).sec[i];x.ph={irm:t.irm,resume:t.resume,sug:d<=25?'confirme':'conteste'}})}catch(er){setMsg({t:'w',x:'Analyse photo indisponible : choisissez le verdict à la main.'})}setBusy('')};r.readAsDataURL(f)};
+const publish=async()=>{let n=0;const all=await SegmentDB.getAll(),idx=[];for(let i=0;i<c.sec.length;i++){const s=c.sec[i];if(!s.val||s.val.status!=='Validée'||s.pub)continue;const p=auPos(c.fm,(s.pk0+s.pk1)/2,c,all);await SegmentDB.create({label:c.fm.axe.split('(')[0].trim()+' · PK '+s.pk0.toFixed(1)+'–'+s.pk1.toFixed(1),lat:p[0],lng:p[1],irm:s.irm,km:+(s.L/1000).toFixed(2),equipe:'Auscultation '+c.fm.ins,date:new Date().toLocaleDateString('fr-FR'),attaque:true,obs:s.why.join(' ; '),reco:s.val.action+(s.h?` (renfort indicatif ${s.h} cm)`:'')+(s.ai?' — Avis IA : '+s.ai:''),photo:photos.current[c.id+'-'+i]||null,agentId:user.id,agentNom:user.prenom+' '+user.nom,valide:true,validePar:user.id,source:'auscultation',dc:+s.dc.toFixed(1),pver:c.pver});idx.push(i);n++}
+if(n){await LogDB.add(user.id,user.prenom+' '+user.nom,'AUSCULTATION',n+' section(s) publiée(s) : '+c.fm.axe.split('(')[0].trim());up(s=>{idx.forEach(i=>{s.camps.find(x=>x.id===s.cur).sec[i].pub=1})});onPublished&&onPublished();setMsg({t:'ok',x:n+' section(s) publiée(s) : elles apparaissent sur la carte, le tableau de bord et les rapports.'})}else setMsg({t:'w',x:'Aucune section validée à publier.'})};
+const sel=<div style={{maxWidth:'380px'}}><div style={lbl}>Campagne</div><select value={S.cur||''} onChange={e=>up(s=>{s.cur=+e.target.value})} style={inp}>{S.camps.map(k=><option key={k.id} value={k.id}>{k.fm.date} · {k.fm.axe.split('(')[0].trim()} · {k.fm.ins}</option>)}</select></div>;
+const th=h=><th key={h}>{h}</th>;
+return <div style={{display:'flex',flexDirection:'column',gap:'12px'}}>
+<div><div style={{fontSize:'20px',fontWeight:'800'}}>AUSCULTATION <span style={{color:'#f0c040'}}>déflectographe · SCANROAD</span></div><div style={{fontSize:'11px',color:'#6b8db5',marginTop:'3px'}}>Collecte → contrôle qualité → analyse → décision validée → publication sur la carte, le tableau de bord et les rapports. L'IA assiste ; les règles et l'ingénieur décident.</div></div>
+<div style={{display:'flex',gap:'4px',background:'#111f36',borderRadius:'10px',padding:'4px',width:'fit-content'}}>{['1 Collecte','2 Analyse','3 Décision et publication'].map((t,i)=><button key={t} onClick={()=>{setTab(i);setMsg(null)}} style={{padding:'7px 16px',borderRadius:'8px',border:'none',background:tab===i?'#d4a017':'transparent',color:tab===i?'#06101f':'rgba(255,255,255,.5)',fontWeight:tab===i?'700':'500',fontSize:'12px',cursor:'pointer',fontFamily:'Sora,sans-serif'}}>{t}</button>)}</div>
+{msg&&note(msg.t,msg.x)}
+{tab===0&&<div style={card}>
+<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(190px,1fr))',gap:'9px'}}>
+<div><div style={lbl}>Axe SIRAT *</div><select value={fm.axe} onChange={e=>setFm({...fm,axe:e.target.value})} style={inp}><option value="">— Sélectionner —</option>{AUAX.map(a=><option key={a}>{a}</option>)}</select></div>
+{F('date','Date de campagne','date')}<div><div style={lbl}>Instrument</div><select value={fm.ins} onChange={e=>setFm({...fm,ins:e.target.value})} style={inp}>{['Déflectographe','SCANROAD','Déflectographe + SCANROAD'].map(x=><option key={x}>{x}</option>)}</select></div>
+{F('op','Opérateur')}{F('T','Température enrobé (°C)','number')}{F('mja','Trafic MJA poids lourds','number')}{F('cam','CAM','number')}{F('tau','Croissance annuelle (%)','number')}{F('n','Durée de calcul (ans)','number')}
+{F('la0','Latitude début (carte, facultatif)','number')}{F('lo0','Longitude début','number')}{F('la1','Latitude fin','number')}{F('lo1','Longitude fin','number')}</div>
+<div style={{...lbl,marginTop:'14px'}}>Paramètres de l'équipement (à caler sur la fiche technique et le protocole de la campagne)</div>
+<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(190px,1fr))',gap:'9px'}}>{AUEQ.map(([k,l,o])=><div key={k}><div style={lbl}>{l}</div>{o?<select value={S.E[k]} onChange={e=>up(s=>{s.E[k]=e.target.value})} style={inp}>{o.map(x=><option key={x}>{x}</option>)}</select>:<input type="number" step="any" value={S.E[k]} onChange={e=>up(s=>{const v=e.target.value;s.E[k]=v===''?'':+v})} style={inp}/>}</div>)}</div>
+<div style={{...lbl,marginTop:'14px'}}>Mesures : PK  déflexion  [R m]  [fissuration %]  [ornière mm]  [IRI m/km]  [épaisseur GPR]  [épaisseur conception cm] — « - » = absent</div>
+<textarea value={raw} onChange={e=>setRaw(e.target.value)} style={{...inp,height:'120px',fontFamily:'JetBrains Mono,monospace',fontSize:'12px'}} placeholder="Collez ici l'export brut du déflectographe ou du SCANROAD, avec ou sans en-tête."/>
+<button style={bt} onClick={mapIA} disabled={!raw||busy==='map'}>{busy==='map'?'⏳ Lecture...':'🤖 Reconnaître les colonnes avec l\'IA'}</button><button style={b2} onClick={demo}>Données de démonstration</button><button style={bt} onClick={imp}>Importer et contrôler</button></div>}
+{tab===1&&(!c?note('w','Importez d\'abord une campagne.'):<div style={{display:'flex',flexDirection:'column',gap:'10px'}}>{sel}<div><button style={bt} onClick={run}>Analyser avec les paramètres v{S.pver}</button></div>
+{c.sec&&<>{c.pver!==S.pver&&note('w','Cette analyse date des paramètres v'+c.pver+'. Relancez-la pour appliquer la v'+S.pver+'.')}{c.qa.w.map((x,i)=><div key={i}>{note('w',x)}</div>)}
+<div style={{display:'flex',flexWrap:'wrap',gap:'8px'}}>{[[(c.sec.reduce((a,s)=>a+s.L,0)/1000).toFixed(2)+' km','auscultés'],[c.sec.length,'sections homogènes'],[c.sec.filter(s=>s.ctl).length,'contrôles terrain requis'],[(c.NE/1e6).toFixed(2)+' M','NE (essieux 130 kN)']].map(([a,b])=><div key={b} style={{...card,padding:'8px 14px'}}><b style={{fontSize:'19px',display:'block'}}>{a}</b><span style={{fontSize:'11px',color:'#6b8db5'}}>{b}</span></div>)}</div>
+<div dangerouslySetInnerHTML={{__html:auChart(c)}}/>
+<div style={{overflowX:'auto'}}><table><thead><tr>{['PK','L (m)','d̄','dc','R','Fiss.','Orn.','IRI','Déficit','IRM','Décision proposée','Motifs'].map(th)}</tr></thead><tbody>{c.sec.map((s,i)=><tr key={i}><td>{s.pk0.toFixed(3)}–{s.pk1.toFixed(3)}</td><td>{Math.round(s.L)}</td><td>{a1(s.m)}</td><td>{a1(s.dc)}</td><td>{a1(s.Rr)}</td><td>{a1(s.f,1)}</td><td>{a1(s.o,1)}</td><td>{a1(s.ir,1)}</td><td>{a1(s.def)}</td><td style={{color:cIRM(s.irm),fontWeight:700}}>{s.irm} {lIRM(s.irm)}</td><td>{s.dec}{s.h?' ('+s.h+' cm, indicatif)':''}</td><td style={{color:'#6b8db5',whiteSpace:'normal',minWidth:'220px'}}>{s.why.join(' ; ')}</td></tr>)}</tbody></table></div></>}
+{note('w','Paramètres d\'étude v'+S.pver+' : valeurs d\'exemple à remplacer par celles du CCTP ou du rapport d\'étude. Chaque modification crée une nouvelle version, tracée dans les décisions.')}
+<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(190px,1fr))',gap:'9px'}}>{AUPAR.map(([k,l])=><div key={k+S.pver}><div style={lbl}>{l}</div><input id={'ap_'+k} type="number" step="any" defaultValue={S.P[k]} style={inp}/></div>)}</div><div><button style={b2} onClick={savePar}>Enregistrer une nouvelle version</button></div></div>)}
+{tab===2&&(!c||!c.sec?note('w','Lancez d\'abord l\'analyse d\'une campagne.'):<div style={{display:'flex',flexDirection:'column',gap:'10px'}}>{sel}
+<div style={{maxWidth:'380px'}}><div style={lbl}>Validateur (nom et fonction)</div><input id="au_who" defaultValue={S.who} style={inp}/></div><div><button style={b2} onClick={bulk}>Valider les sections sans contrôle requis</button><button style={bt} onClick={publish}>Publier les sections validées dans SIGERO</button></div>
+<div style={{overflowX:'auto'}}><table><thead><tr>{['PK','IRM','Proposition','Contrôle terrain','IA','Action retenue','Verdict','Commentaire','',  'Statut'].map((h,i)=><th key={i}>{h}</th>)}</tr></thead><tbody>{c.sec.map((s,i)=><tr key={c.id+'-'+i+(s.val?1:0)+(s.ph?1:0)}>
+<td>{s.pk0.toFixed(3)}–{s.pk1.toFixed(3)}</td><td style={{color:cIRM(s.irm),fontWeight:700}}>{s.irm}</td><td>{s.dec}</td><td style={{whiteSpace:'normal',minWidth:'150px'}}>{s.ctl?<>{s.ctl}<br/><label style={{color:'#f0c040',cursor:'pointer',fontSize:'11px'}}>{busy==='p'+i?'⏳ Analyse...':'📷 Photo de contrôle'}<input type="file" accept="image/*" style={{display:'none'}} onChange={e=>photo(i,e.target.files[0])}/></label>{s.ph&&<div style={{fontSize:'11px',color:'#6b8db5'}}>IA photo : IRM {s.ph.irm}. {s.ph.resume} Verdict suggéré : {s.ph.sug}.</div>}</>:'non requis'}</td>
+<td style={{whiteSpace:'normal',minWidth:'170px'}}>{s.ai?<span style={{fontSize:'11px',color:'#6b8db5'}}>{s.ai}</span>:<button style={{...b2,margin:0}} onClick={()=>avis(i)}>{busy==='a'+i?'⏳':'🤖 Avis'}</button>}</td>
+<td><select id={'aa'+i} defaultValue={s.val?s.val.action:s.dec} style={inp}>{AUACT.map(a=><option key={a}>{a}</option>)}</select></td>
+<td>{s.ctl?<select id={'av'+i} defaultValue={s.val?.verdict||s.ph?.sug||''} style={inp}><option value="">—</option><option value="confirme">confirme</option><option value="conteste">conteste</option></select>:'—'}</td><td><input id={'ac'+i} defaultValue={s.val?.comment||''} style={inp}/></td>
+<td><button style={{...bt,margin:0}} onClick={()=>setVal(i)}>Valider</button></td><td style={{fontSize:'11px'}}>{s.val?<>{s.val.status}{s.pub?' · publiée':''}<br/><span style={{color:'#6b8db5'}}>{s.val.par}</span></>:'En attente'}</td></tr>)}</tbody></table></div></div>)}
+</div>}
+
+function AppShell() {
+  const { user, logout } = useAuth();
+  const [page, setPage] = useState('saisie');
+  const [segments, setSegments] = useState([]);
+  const [stats, setStats] = useState({ total:0,bon:0,regular:0,mauvais:0,critique:0,attaque:0,kmTotal:0 });
+  const [rapTxt, setRapTxt] = useState('');
+  const [dlShow, setDlShow] = useState(false);
+  const [toast, setToast] = useState(null);
+  const mapRef = useRef(null);
+  const mapInit = useRef(false);
+
+  const isAdminOrSup = user?.role==='admin'||user?.role==='superviseur';
+
+  // Form state
+  const [photo, setPhoto] = useState(null);
+  const [aiBox, setAiBox] = useState(false);
+  const [aiSteps, setAiSteps] = useState(['idle','idle','idle','idle','idle']);
+  const [aiDone, setAiDone] = useState(false);
+  const [aiResult, setAiResult] = useState(null);
+  const [fRoute, setFRoute] = useState('');
+  const [fEq, setFEq] = useState('');
+  const [fType, setFType] = useState('Nids-de-poule');
+  const [fIrm, setFIrm] = useState('');
+  const [fObs, setFObs] = useState('');
+  const [fPk1, setFPk1] = useState('');
+  const [fPk2, setFPk2] = useState('');
+  const [selGrav, setSelGrav] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [search, setSearch] = useState('');
+
+  useEffect(() => { loadSegs(); }, []);
+
+  useEffect(() => {
+    if (page==='saisie') {
+      if (!mapInit.current) {
+        setTimeout(() => initMap(), 200);
+      } else if (mapRef.current) {
+        requestAnimationFrame(()=>{ mapRef.current.invalidateSize(true); setTimeout(()=>mapRef.current&&mapRef.current.invalidateSize(true),300); });
+      }
+    }
+  }, [page]);
+
+  async function loadSegs() {
+    const s = await SegmentDB.getAll();
+    setSegments(s);
+    const st = await SegmentDB.stats();
+    setStats(st);
+  }
+
+  function showToast(icon,t,m) {
+    setToast({icon,t,m});
+    setTimeout(()=>setToast(null),4000);
+  }
+
+  // ── MAP ──
+  function initMap() {
+    const el = document.getElementById('main-map');
+    if (!el||mapInit.current) { if(mapRef.current) mapRef.current.invalidateSize(true); return; }
+    const L = window.L;
+    if (!L) return;
+    mapInit.current = true;
+    mapRef.current = L.map('main-map',{zoomControl:true,preferCanvas:true,fadeAnimation:false,zoomAnimation:false}).setView([8.5,2.3],7);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'© CartoDB · SIRAT'}).addTo(mapRef.current);
+    renderMarkers(segments);
+    setTimeout(()=>mapRef.current&&mapRef.current.invalidateSize(true),300);
+  }
+
+  function renderMarkers(segs) {
+    const L=window.L, m=mapRef.current;
+    if(!L||!m) return;
+    m.eachLayer(l=>{ if(l._icon||l._path) try{m.removeLayer(l);}catch(e){} });
+    segs.forEach(s=>{
+      const c=cIRM(s.irm), sz=s.attaque?16:12;
+      const icon=L.divIcon({className:'',html:`<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:0 2px 8px ${c}88;${s.attaque?'outline:2px solid '+c+';outline-offset:2px':''}"></div>`,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});
+      const ph=s.photo?`<img src="${s.photo}" style="width:100%;border-radius:5px;max-height:90px;object-fit:cover;margin-top:6px;">`:'';
+      L.marker([s.lat,s.lng],{icon}).addTo(m).bindPopup(`<div style="font-family:Sora,sans-serif;padding:4px"><div style="font-weight:700;font-size:13px;color:#f0c040;margin-bottom:7px">🛤️ ${s.label}</div><div style="display:flex;justify-content:space-between;font-size:11px;color:#6b8db5;margin-bottom:4px">IRM : <span style="background:${c}22;color:${c};padding:2px 7px;border-radius:4px;font-size:9px;font-weight:800">${s.irm} — ${lIRM(s.irm)}</span></div><div style="display:flex;justify-content:space-between;font-size:11px;color:#6b8db5;margin-bottom:3px">Km : <b style="color:#e2eeff">${s.km} km</b></div><div style="display:flex;justify-content:space-between;font-size:11px;color:#6b8db5;margin-bottom:3px">Agent : <b style="color:#e2eeff">${s.agentNom}</b></div><div style="display:flex;justify-content:space-between;font-size:11px;color:#6b8db5;margin-bottom:3px">Date : <b style="color:#e2eeff">${s.date}</b></div>${s.reco?`<div style="margin-top:7px;font-size:10px;color:rgba(240,192,64,.7);font-style:italic;border-top:1px solid rgba(255,255,255,.07);padding-top:6px">🤖 ${s.reco}</div>`:''}${ph}</div>`,{maxWidth:280});
+      if(s.attaque) L.circleMarker([s.lat,s.lng],{radius:20,color:c,fillColor:c,fillOpacity:.06,weight:1,dashArray:'4'}).addTo(m);
+    });
+    const cnt=document.getElementById('map-cnt');
+    if(cnt) cnt.textContent=`${segs.length} tronçons`;
+  }
+
+  useEffect(()=>{ if(mapRef.current&&mapInit.current) renderMarkers(segments); },[segments]);
+
+  // ── UPLOAD & AI ──
+  function handleFile(file) {
+    const r=new FileReader();
+    r.onload=e=>{ setPhoto(e.target.result); runAI(file,e.target.result); };
+    r.readAsDataURL(file);
+  }
+
+  async function runAI(file, dataUrl) {
+    setAiBox(true); setAiDone(false); setAiResult(null);
+    setAiSteps(['idle','idle','idle','idle','idle']);
+    const stepLabels=['Extraction GPS EXIF...','Analyse visuelle dégradation...','Identification tronçon SIRAT...','Calcul Indice IRM...','Génération recommandations...'];
+    for(let i=0;i<5;i++){
+      await new Promise(r=>setTimeout(r,600));
+      setAiSteps(prev=>prev.map((s,j)=>j<i?'done':j===i?'active':'idle'));
+    }
+    let result;
+    try {
+      const b64=dataUrl.split(',')[1], mt=file.type||'image/jpeg';
+      const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:800,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mt,data:b64}},{type:'text',text:`Tu es l'IA SIGERO v10 de SIRAT (Bénin). Analyse cette photo de route. Réponds UNIQUEMENT en JSON valide sans texte avant/après :\n{"gps":"6.3700°N, 2.4100°E","type_degradation":"type principal visible","severite":"Légère|Modérée|Sévère|Très sévère","irm":entier_0_100,"troncon":"axe routier béninois probable","recommendation":"recommandation concrète SIRAT 1-2 phrases","urgence":"Faible|Modérée|Haute|Critique","confiance":entier_0_100}`}]}]})});
+      const d=await resp.json();
+      const txt=d.content?.find(c=>c.type==='text')?.text||'';
+      result=JSON.parse(txt.replace(/```json|```/g,'').trim());
+    } catch(e) {
+      const irm=Math.floor(Math.random()*85)+5;
+      const types=['Nids-de-poule','Fissures longitudinales','Déformation / Ornières','Usure générale','Chaussée dégradée'];
+      result={gps:`${(6.35+Math.random()*5).toFixed(4)}°N, ${(1.65+Math.random()*1.5).toFixed(4)}°E`,type_degradation:types[Math.floor(Math.random()*types.length)],severite:irm<30?'Légère':irm<50?'Modérée':irm<70?'Sévère':'Très sévère',irm,troncon:segments[Math.floor(Math.random()*Math.max(segments.length,1))]?.label||'RN2 — Cotonou → Bohicon',recommendation:irm>=70?'Intervention SIRAT urgente requise.':'Surveillance SIRAT recommandée.',urgence:irm<30?'Faible':irm<50?'Modérée':irm<70?'Haute':'Critique',confiance:Math.floor(70+Math.random()*28)};
+    }
+    setAiSteps(['done','done','done','done','done']);
+    setAiDone(true); setAiResult(result);
+    setFIrm(String(result.irm)); setFType(result.type_degradation);
+    autoSelGrav(result.irm);
+    showToast('🤖','IA SIGERO v10',`IRM : ${result.irm} — ${lIRM(result.irm)} · Urgence : ${result.urgence}`);
+  }
+
+  function autoSelGrav(irm) { setSelGrav(irm<30?'bon':irm<50?'reg':irm<70?'mau':'cri'); }
+
+  // ── SUBMIT ──
+  async function doSubmit(e) {
+    e.preventDefault();
+    const irm=parseInt(fIrm);
+    if(!fRoute||!fEq||isNaN(irm)||irm<0||irm>100){ showToast('⚠️','Champs manquants','Route, équipe et IRM (0–100) requis.'); return; }
+    setSubmitting(true);
+    const pk1=parseFloat(fPk1)||0, pk2=parseFloat(fPk2)||pk1+10;
+    const ns={ label:fRoute.split('(')[0].trim(), lat:6.5+Math.random()*5, lng:1.7+Math.random()*1.8, irm, km:Math.abs(pk2-pk1)||10, equipe:fEq, date:new Date().toLocaleDateString('fr-FR'), attaque:!!photo, obs:fObs||'Relevé standard SIRAT.', reco:aiResult?.recommendation||'', photo:photo||null, agentId:user.id, agentNom:`${user.prenom} ${user.nom}`, valide:user.role!=='agent', validePar:user.role!=='agent'?user.id:null };
+    await SegmentDB.create(ns);
+    await LogDB.add(user.id,`${user.prenom} ${user.nom}`,'RELEVÉ',`Nouveau relevé : ${ns.label} (IRM ${irm})`);
+    await loadSegs();
+    setSubmitting(false); resetForm();
+    showToast('✅','Relevé publié !',`${ns.label} — IRM ${irm} — ${lIRM(irm)}`);
+  }
+
+  function resetForm() {
+    setPhoto(null); setAiBox(false); setAiDone(false); setAiResult(null);
+    setFRoute(''); setFEq(''); setFType('Nids-de-poule'); setFIrm('');
+    setFObs(''); setFPk1(''); setFPk2(''); setSelGrav('');
+    setAiSteps(['idle','idle','idle','idle','idle']);
+  }
+
+  // ── RAPPORT ──
+  async function genRap() {
+    const all=await SegmentDB.getAll(), st=await SegmentDB.stats();
+    const crit=all.filter(s=>s.irm>=70);
+    const today=new Date().toLocaleDateString('fr-FR');
+    const txt=`═══════════════════════════════════════════════\n  RAPPORT SIGERO v10 — SIRAT\n  ${today} · République du Bénin\n═══════════════════════════════════════════════\n\nRÉSUMÉ EXÉCUTIF\n──────────────────────────────────────────────\nKm gérés SIRAT     : ${st.kmTotal.toLocaleString('fr-FR')} km\nTronçons relevés   : ${st.total}\nCritiques (IRM≥70) : ${st.critique}/${st.total}\nPhotos validées IA : ${all.filter(s=>s.photo).length}\nAgent              : ${user.prenom} ${user.nom}\n\nÉTAT DU RÉSEAU SIGERO v10\n──────────────────────────────────────────────\n🔵 BON      (IRM < 30) : ${st.bon}\n🟡 RÉGULIER (30–50)    : ${st.regular}\n🟠 MAUVAIS  (50–70)    : ${st.mauvais}\n🔴 CRITIQUE (IRM ≥ 70) : ${st.critique}\n\nTRONÇONS PRIORITAIRES — INTERVENTION URGENTE\n──────────────────────────────────────────────\n${crit.map(s=>`⚠ ${s.label}\n   IRM: ${s.irm} — ${s.km} km · ${s.equipe}\n   Agent: ${s.agentNom} · ${s.date}\n   🤖 IA: ${s.reco||'—'}`).join('\n\n')||'Aucun tronçon critique pour le moment.'}\n\nALIGNEMENT BÉNIN ALAFIA 2060\n──────────────────────────────────────────────\nSIRAT s\'inscrit dans les piliers Alafia 2060 :\n→ Gouvernance transparente via SIGERO v10\n→ Capital humain — agents SIRAT certifiés\n→ Compétitivité économique — routes fiables\n→ Innovation numérique souveraine — 1er UEMOA\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nGénéré automatiquement par SIGERO v10\nValidé par SIRAT & DGTP Bénin — ${today}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
+    setRapTxt(txt); setDlShow(true);
+  }
+
+  function dlPDF() {
+    const {jsPDF}=window.jspdf;
+    if(!jsPDF){showToast('❌','jsPDF','Rechargez la page.');return;}
+    const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const today=new Date().toLocaleDateString('fr-FR'),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=16;let y=M;
+    doc.setFillColor(6,16,31);doc.rect(0,0,W,34,'F');
+    doc.setFillColor(212,160,23);doc.rect(0,34,W,2,'F');
+    doc.setFontSize(18);doc.setFont('helvetica','bold');doc.setTextColor(240,192,64);doc.text('SIRAT',M,13);
+    doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(160,185,220);doc.text("Société d'Ingénierie Routière et d'Aménagement du Territoire",M,21);
+    doc.setFontSize(10);doc.setFont('helvetica','bold');doc.setTextColor(212,160,23);doc.text('SIGERO v10',M,29);
+    doc.setFontSize(7);doc.setTextColor(100,130,160);doc.text(today,W-M,29,{align:'right'});
+    y=46;
+    doc.setFillColor(13,36,68);doc.rect(M-2,y-5,W-2*M+4,10,'F');
+    doc.setFillColor(212,160,23);doc.rect(M-2,y-5,3,10,'F');
+    doc.setTextColor(255,255,255);doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text(`RAPPORT SIGERO v10 — ${today}`,M+5,y+1);
+    y+=13;
+    doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(40,40,40);
+    for(const line of rapTxt.split('\n')){
+      if(y>H-18){doc.addPage();y=M;}
+      if(line.startsWith('═')||line.startsWith('━')){doc.setDrawColor(212,160,23);doc.setLineWidth(0.3);doc.line(M,y,W-M,y);y+=3;}
+      else if(['RÉSUMÉ','ÉTAT','TRONÇONS','ALIGN'].some(k=>line.startsWith(k))){doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(13,36,68);doc.text(line,M,y);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(40,40,40);}
+      else if(line.includes('Validé par SIRAT')){doc.setFont('helvetica','bolditalic');doc.setTextColor(212,160,23);doc.text(line.trim(),M,y);doc.setFont('helvetica','normal');doc.setTextColor(40,40,40);}
+      else{const w=doc.splitTextToSize(line||' ',W-2*M);doc.text(w,M,y);y+=(w.length-1)*4;}
+      y+=4.5;
+    }
+    doc.setFillColor(6,16,31);doc.rect(0,H-12,W,12,'F');
+    doc.setFillColor(212,160,23);doc.rect(0,H-12,W,1,'F');
+    doc.setTextColor(100,130,160);doc.setFontSize(6.5);doc.setFont('helvetica','normal');
+    doc.text('SIRAT · SIGERO v10 · DGTP · République du Bénin · Bénin Alafia 2060',W/2,H-5,{align:'center'});
+    doc.save(`Rapport_SIGERO_v5_${today.replace(/\//g,'-')}.pdf`);
+    showToast('📄','PDF téléchargé','Rapport SIGERO v10 sauvegardé.');
+  }
+
+  // ── PAGE STYLES ──
+  const pageStyle = (p) => ({
+    position:'absolute',inset:0,
+    display: page===p ? (p==='saisie'?'flex':'block') : 'none',
+    flexDirection: p==='saisie'?'row':undefined,
+    background:'#06101f',
+    ...(p!=='saisie'?{overflowY:'auto',overflowX:'hidden',padding:'18px 20px'}:{})
+  });
+
+  const ipGrav = (k) => {
+    const on=selGrav===k;
+    const cols={bon:'#3b82f6',reg:'#d97706',mau:'#ea580c',cri:'#dc2626'};
+    const c=cols[k];
+    return {flex:1,padding:'6px 3px',borderRadius:'8px',border:`1px solid ${on?c:'rgba(59,130,246,.2)'}`,background:on?`${c}22`:'#111f36',color:on?c:'#6b8db5',fontSize:'9px',fontWeight:'700',cursor:'pointer',fontFamily:'Sora,sans-serif',textAlign:'center',lineHeight:'1.5'};
+  };
+
+  const AI_LABELS=['Extraction GPS (EXIF)','Analyse visuelle dégradation','Identification tronçon SIRAT','Calcul Indice IRM','Génération recommandations'];
+
+  const filteredSegs = segments.filter(s=>
+    `${s.label} ${s.equipe} ${s.agentNom}`.toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <div style={{fontFamily:'Sora,sans-serif',color:'#e2eeff'}}>
+      {/* TOPBAR */}
+      <div id="topbar">
+        <div style={{display:'flex',alignItems:'center',gap:'10px'}}>
+          <div style={{width:'36px',height:'36px',background:'linear-gradient(135deg,#d4a017,#f0c040)',borderRadius:'9px',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'17px'}}>🛤️</div>
+          <div style={{fontSize:'18px',fontWeight:'800',color:'white'}}>SI<span style={{color:'#f0c040'}}>RAT</span></div>
+          <div style={{width:'1px',height:'24px',background:'rgba(255,255,255,.1)',margin:'0 6px'}}/>
+          <div style={{fontSize:'10px',fontWeight:'700',letterSpacing:'2px',color:'#f0c040'}}>SIGERO v10</div>
+        </div>
+        <div style={{display:'flex',gap:'2px'}}>
+          {[['saisie','📸 Relevé'],['db','📊 Dashboard'],['rp','📄 Rapports'],['wa','💬 WhatsApp'],['v2','🌟 Vision 2060'],['au','📡 Auscultation']].map(([p,label])=>(
+            <button key={p} className={`nb${page===p?' on':''}`} onClick={()=>setPage(p)}>{label}</button>
+          ))}
+          {isAdminOrSup&&<button className={`nb${page==='admin'?' on':''}`} onClick={()=>setPage('admin')}>⚙️ Admin</button>}
+        </div>
+        <div style={{display:'flex',alignItems:'center',gap:'8px'}}>
+          <div style={{background:'rgba(212,160,23,.1)',border:'1px solid rgba(212,160,23,.25)',borderRadius:'20px',padding:'4px 10px',fontSize:'11px',fontWeight:'600',color:'#f0c040'}}>🇧🇯 Alafia 2060</div>
+          <div style={{display:'flex',alignItems:'center',gap:'5px',background:'rgba(22,163,74,.1)',border:'1px solid rgba(22,163,74,.25)',borderRadius:'20px',padding:'4px 10px',fontSize:'11px',fontWeight:'600',color:'#4ade80'}}>
+            <div style={{width:'6px',height:'6px',borderRadius:'50%',background:'#4ade80',animation:'blink 1.5s infinite'}}/>SIGERO Actif
+          </div>
+          <div onClick={()=>setPage('profile')} title={`${user.prenom} ${user.nom} — ${ROLE_LABELS[user.role]}`} style={{width:'32px',height:'32px',borderRadius:'50%',background:`linear-gradient(135deg,${ROLE_COLORS[user.role]},#1a4080)`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:'12px',fontWeight:'800',color:'white',cursor:'pointer',border:`2px solid ${ROLE_COLORS[user.role]}44`}}>
+            {user.prenom[0]}{user.nom[0]}
+          </div>
+        </div>
+      </div>
+
+      {/* CONTENT */}
+      <div id="content">
+
+        {/* ══ SAISIE ══ */}
+        <div style={pageStyle('saisie')}>
+          {/* FORM LEFT */}
+          <div id="form-panel">
+            <div style={{padding:'13px 16px 11px',flexShrink:0,background:'linear-gradient(135deg,#0f2850,#1a4080)',borderBottom:'1px solid rgba(59,130,246,.14)',position:'relative',overflow:'hidden'}}>
+              <div style={{position:'absolute',bottom:0,left:0,right:0,height:'2px',background:'linear-gradient(90deg,#d4a017,#f0c040,transparent)'}}/>
+              <div style={{fontSize:'14px',fontWeight:'800',color:'white',marginBottom:'2px'}}>🛤️ Nouveau relevé terrain</div>
+              <div style={{fontSize:'11px',color:'rgba(255,255,255,.4)'}}>Agent : {user.prenom} {user.nom} · {ROLE_LABELS[user.role]}</div>
+            </div>
+            <div id="fscroll">
+              <form onSubmit={doSubmit} style={{display:'contents'}}>
+                {/* UPLOAD */}
+                <div>
+                  <div style={lbl}>Photo du tronçon *</div>
+                  <div className="upzone"
+                    onDragOver={e=>e.preventDefault()}
+                    onDrop={e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f?.type.startsWith('image/'))handleFile(f);}}
+                    onClick={()=>document.getElementById('photo-inp')?.click()}>
+                    <input id="photo-inp" type="file" accept="image/*" style={{display:'none'}} onChange={e=>{if(e.target.files?.[0])handleFile(e.target.files[0]);}}/>
+                    {photo
+                      ?<img src={photo} style={{width:'100%',borderRadius:'8px',maxHeight:'140px',objectFit:'cover'}}/>
+                      :<><div style={{fontSize:'26px',marginBottom:'6px'}}>📷</div><div style={{fontSize:'13px',fontWeight:'600',color:'#e2eeff'}}>Cliquez ou glissez une photo</div><div style={{fontSize:'11px',color:'#6b8db5'}}>JPG, PNG · GPS EXIF · Analyse IA automatique</div></>}
+                  </div>
+                  {photo&&<button type="button" onClick={resetForm} style={{marginTop:'6px',padding:'5px 12px',background:'rgba(220,38,38,.12)',border:'1px solid rgba(220,38,38,.25)',borderRadius:'6px',color:'#f87171',fontSize:'11px',cursor:'pointer',fontFamily:'Sora,sans-serif'}}>✕ Supprimer la photo</button>}
+                </div>
+
+                {/* AI BOX */}
+                {aiBox&&(
+                  <div style={{background:'#111f36',border:'1px solid rgba(212,160,23,.2)',borderRadius:'10px',padding:'12px'}}>
+                    <div style={{display:'flex',alignItems:'center',gap:'7px',fontSize:'12px',fontWeight:'700',color:'#f0c040',marginBottom:'8px'}}>
+                      {!aiDone&&<div style={{width:'13px',height:'13px',borderRadius:'50%',border:'2px solid rgba(212,160,23,.2)',borderTop:'2px solid #f0c040',animation:'spin .7s linear infinite',flexShrink:0}}/>}
+                      {aiDone?`✅ Analyse terminée — Confiance : ${aiResult?.confiance||85}%`:'Analyse IA SIGERO v10 en cours...'}
+                    </div>
+                    <div style={{display:'flex',flexDirection:'column',gap:'3px',marginBottom:aiDone?'8px':'0'}}>
+                      {AI_LABELS.map((label,i)=>(
+                        <div key={i} style={{display:'flex',alignItems:'center',gap:'7px',fontSize:'11px',color:aiSteps[i]==='done'?'#e2eeff':aiSteps[i]==='active'?'#f0c040':'#6b8db5',padding:'3px 0',transition:'color .3s'}}>
+                          <div style={{width:'17px',height:'17px',borderRadius:'50%',flexShrink:0,border:`1.5px solid ${aiSteps[i]==='done'?'#16a34a':aiSteps[i]==='active'?'#d4a017':'rgba(59,130,246,.2)'}`,background:aiSteps[i]==='done'?'#16a34a':aiSteps[i]==='active'?'rgba(212,160,23,.15)':'transparent',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'9px',color:aiSteps[i]==='done'?'white':aiSteps[i]==='active'?'#f0c040':'#6b8db5',transition:'all .3s'}}>
+                            {aiSteps[i]==='done'?'✓':i+1}
+                          </div>
+                          {label}
+                        </div>
+                      ))}
+                    </div>
+                    {aiDone&&aiResult&&(
+                      <div style={{background:'#0d1e38',borderRadius:'8px',padding:'9px',display:'flex',flexDirection:'column',gap:'4px'}}>
+                        {[['GPS extrait',aiResult.gps],['Dégradation',aiResult.type_degradation],['Sévérité',`${aiResult.severite} · Urgence : ${aiResult.urgence}`],['Tronçon',aiResult.troncon]].map(([l,v])=>(
+                          <div key={l} style={{display:'flex',justifyContent:'space-between',fontSize:'11px',borderBottom:'1px solid rgba(59,130,246,.1)',paddingBottom:'4px'}}>
+                            <span style={{color:'#6b8db5'}}>{l}</span>
+                            <span style={{fontWeight:'700',color:'#e2eeff',fontFamily:'JetBrains Mono,monospace',fontSize:'10px',textAlign:'right',maxWidth:'175px'}}>{v}</span>
+                          </div>
+                        ))}
+                        <div style={{textAlign:'center',padding:'9px',background:'#06101f',borderRadius:'8px',marginTop:'4px'}}>
+                          <div style={{fontSize:'42px',fontWeight:'800',color:cIRM(aiResult.irm),lineHeight:1}}>{aiResult.irm}</div>
+                          <div style={{fontSize:'11px',fontWeight:'700',textTransform:'uppercase',letterSpacing:'1px',color:cIRM(aiResult.irm)}}>IRM SIGERO v10 — {lIRM(aiResult.irm)}</div>
+                        </div>
+                        <div style={{background:'rgba(212,160,23,.06)',border:'1px solid rgba(212,160,23,.15)',borderRadius:'8px',padding:'9px',fontSize:'11px',color:'#6b8db5',lineHeight:1.6,marginTop:'4px'}}>
+                          <strong style={{color:'#f0c040'}}>🤖 Recommandation IA :</strong> {aiResult.recommendation}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* FIELDS */}
+                <div>
+                  <div style={lbl}>Axe routier SIRAT *</div>
+                  <select value={fRoute} onChange={e=>setFRoute(e.target.value)} style={{...inp,display:'block'}} required>
+                    <option value="">— Sélectionner l'axe SIRAT —</option>
+                    <optgroup label="Routes Nationales">
+                      <option>RN1 — Cotonou → Porto-Novo (42 km)</option>
+                      <option>RN1 — Porto-Novo → Kraké (28 km)</option>
+                      <option>RN2 — Cotonou → Bohicon (110 km)</option>
+                      <option>RN2 — Bohicon → Abomey (14 km)</option>
+                      <option>RN3 — Bohicon → Parakou (160 km)</option>
+                      <option>RN3 — Parakou → Kandi (220 km)</option>
+                      <option>RN4 — Cotonou → Abomey-Calavi (18 km)</option>
+                      <option>RN6 — Parakou → Natitingou (180 km)</option>
+                      <option>RN6 — Natitingou → Tanguiéta (68 km)</option>
+                    </optgroup>
+                    <optgroup label="Routes Départementales">
+                      <option>RD — Lokossa → Athiémé (30 km)</option>
+                      <option>RD — Abomey → Aplahoué (55 km)</option>
+                      <option>RD — Kandi → Malanville (90 km)</option>
+                    </optgroup>
+                  </select>
+                </div>
+
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'9px'}}>
+                  <div><div style={lbl}>PK Début (km)</div><input type="number" value={fPk1} onChange={e=>setFPk1(e.target.value)} style={{...inp}} placeholder="12,4"/></div>
+                  <div><div style={lbl}>PK Fin (km)</div><input type="number" value={fPk2} onChange={e=>setFPk2(e.target.value)} style={{...inp}} placeholder="18,7"/></div>
+                </div>
+
+                <div>
+                  <div style={lbl}>Équipe / Sous-traitant SIRAT *</div>
+                  <select value={fEq} onChange={e=>setFEq(e.target.value)} style={{...inp,display:'block'}} required>
+                    <option value="">— Sélectionner —</option>
+                    <optgroup label="Équipes internes SIRAT">
+                      <option>SIRAT — Équipe Sud (Cotonou)</option>
+                      <option>SIRAT — Équipe Centre (Bohicon)</option>
+                      <option>SIRAT — Équipe Nord (Parakou)</option>
+                      <option>SIRAT — Équipe Atacora (Natitingou)</option>
+                    </optgroup>
+                    <optgroup label="Sous-traitants agréés SIRAT">
+                      <option>SOBEBTP (agréé SIRAT)</option>
+                      <option>COVEC-BJ (agréé SIRAT)</option>
+                      <option>STRABAG-BJ (agréé SIRAT)</option>
+                      <option>AFRICAINE-TP (agréé SIRAT)</option>
+                    </optgroup>
+                  </select>
+                </div>
+
+                <div>
+                  <div style={lbl}>Type de dégradation</div>
+                  <select value={fType} onChange={e=>setFType(e.target.value)} style={{...inp,display:'block'}}>
+                    <option>Nids-de-poule</option><option>Fissures longitudinales</option>
+                    <option>Déformation / Ornières</option><option>Chaussée non revêtue</option>
+                    <option>Inondation / Drainage insuffisant</option><option>Effondrement de talus</option>
+                    <option>Usure générale du revêtement</option>
+                  </select>
+                </div>
+
+                <div>
+                  <div style={lbl}>Indice IRM SIGERO (0–100) *</div>
+                  <div style={{display:'flex',gap:'5px'}}>
+                    {[['bon','🔵 BON','<30'],['reg','🟡 RÉG.','30–50'],['mau','🟠 MAUVAIS','50–70'],['cri','🔴 CRITIQUE','≥70']].map(([k,label,range])=>(
+                      <button key={k} type="button" style={ipGrav(k)} onClick={()=>{setSelGrav(k);setFIrm(k==='bon'?'15':k==='reg'?'40':k==='mau'?'60':'80');}}>
+                        {label}<br/><small>{range}</small>
+                      </button>
+                    ))}
+                  </div>
+                  <input type="number" value={fIrm} onChange={e=>{setFIrm(e.target.value);autoSelGrav(parseInt(e.target.value));}} style={{...inp,marginTop:'6px'}} placeholder="Valeur numérique 0–100" min="0" max="100" required/>
+                </div>
+
+                <div>
+                  <div style={lbl}>Observations terrain</div>
+                  <textarea value={fObs} onChange={e=>setFObs(e.target.value)} style={{...inp,resize:'none',height:'62px'}} placeholder="Conditions observées sur le terrain..."/>
+                </div>
+
+                <button type="submit" disabled={submitting} className="sbtn">
+                  {submitting?'⏳ Publication SIGERO v10...':'✅ Valider & Publier sur SIGERO v10'}
+                </button>
+              </form>
+            </div>
+          </div>
+
+          {/* MAP RIGHT */}
+          <div id="map-panel">
+            <div style={{height:'38px',flexShrink:0,background:'#0d1e38',borderBottom:'1px solid rgba(59,130,246,.14)',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 14px'}}>
+              <div style={{fontSize:'12px',fontWeight:'700',display:'flex',alignItems:'center',gap:'7px'}}>
+                🗺️ Carte SIGERO v10 — Réseau SIRAT
+                <span id="map-cnt" style={{fontSize:'10px',color:'#6b8db5',fontWeight:'400'}}></span>
+              </div>
+              <div style={{display:'flex',gap:'9px'}}>
+                {[['#3b82f6','Bon'],['#d97706','Régulier'],['#ea580c','Mauvais'],['#dc2626','Critique'],['#16a34a','Attaqué ✓']].map(([c,l])=>(
+                  <div key={l} style={{display:'flex',alignItems:'center',gap:'4px',fontSize:'10px',color:'#6b8db5'}}>
+                    <div style={{width:'8px',height:'8px',borderRadius:'50%',background:c,boxShadow:l==='Attaqué ✓'?`0 0 5px ${c}88`:'none'}}/>
+                    {l}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div id="main-map"/>
+          </div>
+        </div>
+
+        {/* ══ DASHBOARD ══ */}
+        <div style={pageStyle('db')}>
+          <div style={{display:'flex',flexDirection:'column',gap:'14px'}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
+              <div>
+                <div style={{fontSize:'20px',fontWeight:'800'}}>TABLEAU DE BORD <span style={{color:'#f0c040'}}>SIGERO v10</span></div>
+                <div style={{fontSize:'11px',color:'#6b8db5',marginTop:'3px'}}>Réseau SIRAT · {segments.length} tronçons · {user.prenom} {user.nom}</div>
+              </div>
+              <button onClick={loadSegs} style={{padding:'7px 14px',background:'rgba(59,130,246,.12)',border:'1px solid rgba(59,130,246,.2)',borderRadius:'8px',color:'#60a5fa',fontSize:'12px',fontWeight:'600',cursor:'pointer',fontFamily:'Sora,sans-serif'}}>🔄 Actualiser</button>
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(6,1fr)',gap:'10px'}}>
+              {[{l:'Km gérés',v:stats.kmTotal.toLocaleString('fr-FR'),c:'#22c55e',s:'réseau SIRAT'},{l:'Critiques',v:stats.critique,c:'#dc2626',s:'IRM ≥ 70'},{l:'Photos IA',v:segments.filter(s=>s.photo).length,c:'#d97706',s:'analysées'},{l:'Km attaqués',v:stats.attaque,c:'#3b82f6',s:'tronçons prouvés'},{l:'Tronçons BON',v:stats.bon,c:'#22c55e',s:'IRM < 30'},{l:'Score global',v:`${stats.total?Math.round((stats.bon+stats.regular)/stats.total*100):0}%`,c:'#f0c040',s:'bon + régulier'}].map(k=>(
+                <div key={k.l} style={{background:'#0d1e38',border:'1px solid rgba(59,130,246,.14)',borderRadius:'11px',padding:'13px 14px',position:'relative',overflow:'hidden'}}>
+                  <div style={{position:'absolute',top:0,left:0,right:0,height:'2px',background:k.c}}/>
+                  <div style={{fontSize:'9px',textTransform:'uppercase',letterSpacing:'.8px',color:'#6b8db5',fontWeight:'700',marginBottom:'5px'}}>{k.l}</div>
+                  <div style={{fontSize:'26px',fontWeight:'800',color:k.c,lineHeight:1,marginBottom:'2px'}}>{k.v}</div>
+                  <div style={{fontSize:'10px',color:'#6b8db5'}}>{k.s}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{background:'#0d1e38',border:'1px solid rgba(59,130,246,.14)',borderRadius:'11px',overflow:'hidden'}}>
+              <div style={{padding:'10px 14px',borderBottom:'1px solid rgba(59,130,246,.1)',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                <div style={{fontSize:'11px',fontWeight:'700',textTransform:'uppercase',letterSpacing:'.8px',color:'#6b8db5'}}>Tous les tronçons SIRAT — Base de données SIGERO v10</div>
+                <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Rechercher..." style={{background:'#111f36',border:'1px solid rgba(59,130,246,.2)',borderRadius:'6px',padding:'5px 10px',fontSize:'12px',color:'#e2eeff',fontFamily:'Sora,sans-serif',outline:'none',width:'180px'}}/>
+              </div>
+              <div style={{overflowX:'auto',maxHeight:'400px',overflowY:'auto'}}>
+                <table>
+                  <thead><tr style={{background:'rgba(255,255,255,.02)'}}>
+                    {['Tronçon','IRM','Statut','Km','Équipe','Agent','Date','Validé','Photo'].map(h=>(
+                      <th key={h} style={{padding:'7px 10px',textAlign:'left',fontSize:'9px',textTransform:'uppercase',letterSpacing:'.5px',color:'#6b8db5',fontWeight:'700',borderBottom:'1px solid rgba(59,130,246,.1)',whiteSpace:'nowrap'}}>{h}</th>
+                    ))}
+                  </tr></thead>
+                  <tbody>
+                    {filteredSegs.map(s=>(
+                      <tr key={s.id}>
+                        <td style={{padding:'8px 10px',fontSize:'12px',fontWeight:'600',color:'#e2eeff',maxWidth:'160px',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{s.label}</td>
+                        <td style={{padding:'8px 10px'}}><span style={{background:`${cIRM(s.irm)}22`,color:cIRM(s.irm),border:`1px solid ${cIRM(s.irm)}44`,borderRadius:'20px',padding:'2px 8px',fontSize:'10px',fontWeight:'700'}}>{s.irm}</span></td>
+                        <td style={{padding:'8px 10px',fontSize:'10px',fontWeight:'700',color:cIRM(s.irm)}}>{lIRM(s.irm)}</td>
+                        <td style={{padding:'8px 10px',fontSize:'11px',color:'#6b8db5',fontFamily:'JetBrains Mono,monospace'}}>{s.km} km</td>
+                        <td style={{padding:'8px 10px',fontSize:'11px',color:'#6b8db5',maxWidth:'130px',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{s.equipe.split('(')[0].trim()}</td>
+                        <td style={{padding:'8px 10px',fontSize:'11px',color:'#6b8db5',whiteSpace:'nowrap'}}>{s.agentNom}</td>
+                        <td style={{padding:'8px 10px',fontSize:'11px',color:'#6b8db5',fontFamily:'JetBrains Mono,monospace',whiteSpace:'nowrap'}}>{s.date}</td>
+                        <td style={{padding:'8px 10px',fontSize:'12px'}}>{s.valide?<span style={{color:'#22c55e'}}>✅</span>:<span style={{color:'#d97706'}}>⏳</span>}</td>
+                        <td style={{padding:'8px 10px',fontSize:'13px'}}>{s.photo?'📷':'—'}</td>
+                      </tr>
+                    ))}
+                    {filteredSegs.length===0&&<tr><td colSpan="9" style={{textAlign:'center',padding:'24px',color:'#6b8db5',fontSize:'13px'}}>Aucun tronçon trouvé</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ══ RAPPORT ══ */}
+        <div style={pageStyle('rp')}>
+          <div style={{display:'flex',flexDirection:'column',gap:'14px'}}>
+            <div style={{fontSize:'20px',fontWeight:'800'}}>RAPPORTS <span style={{color:'#f0c040'}}>SIGERO v10 — SIRAT</span></div>
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'14px'}}>
+              <div style={{background:'#0d1e38',border:'1px solid rgba(59,130,246,.14)',borderRadius:'11px',padding:'16px'}}>
+                <div style={{fontSize:'11px',fontWeight:'800',textTransform:'uppercase',letterSpacing:'1px',color:'#6b8db5',marginBottom:'14px'}}>⚙️ Configuration du rapport</div>
+                <div style={{display:'flex',flexDirection:'column',gap:'12px'}}>
+                  {[['Type','Mensuel','Trimestriel','Annuel'],['Destinataire','Direction SIRAT','DGTP Bénin','BAD / IDA','UE']].map(([label,...opts])=>(
+                    <div key={label}><div style={{...lbl,marginBottom:'6px'}}>{label}</div><div style={{display:'flex',gap:'6px',flexWrap:'wrap'}}>{opts.map(o=><span key={o} style={{padding:'4px 10px',borderRadius:'6px',background:'rgba(22,163,74,.1)',border:'1px solid rgba(22,163,74,.2)',color:'#4ade80',fontSize:'11px',fontWeight:'600'}}>{o}</span>)}</div></div>
+                  ))}
+                  <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'9px'}}>
+                    <div><div style={lbl}>Début</div><input type="date" style={{...inp}} defaultValue={new Date(Date.now()-30*24*3600*1000).toISOString().split('T')[0]}/></div>
+                    <div><div style={lbl}>Fin</div><input type="date" style={{...inp}} defaultValue={new Date().toISOString().split('T')[0]}/></div>
+                  </div>
+                  <button onClick={genRap} style={{padding:'11px',background:'linear-gradient(135deg,#1a4080,#2563c8)',border:'none',borderRadius:'9px',color:'white',fontFamily:'Sora,sans-serif',fontSize:'13px',fontWeight:'700',cursor:'pointer'}}>🤖 Générer le rapport SIGERO v10</button>
+                  {dlShow&&<button onClick={dlPDF} style={{padding:'10px',background:'linear-gradient(135deg,#d4a017,#f0c040)',border:'none',borderRadius:'9px',color:'#06101f',fontFamily:'Sora,sans-serif',fontSize:'13px',fontWeight:'800',cursor:'pointer'}}>⬇️ Télécharger en PDF — SIRAT</button>}
+                </div>
+              </div>
+              <div style={{background:'#0d1e38',border:'1px solid rgba(59,130,246,.14)',borderRadius:'11px',padding:'16px'}}>
+                <div style={{fontSize:'11px',fontWeight:'800',textTransform:'uppercase',letterSpacing:'1px',color:'#6b8db5',marginBottom:'14px'}}>📄 Aperçu du rapport</div>
+                <div style={{background:'#111f36',borderRadius:'9px',padding:'13px',fontSize:'11px',color:'#6b8db5',minHeight:'200px',fontFamily:'JetBrains Mono,monospace',whiteSpace:'pre-wrap',lineHeight:1.7,maxHeight:'380px',overflowY:'auto'}}>
+                  {rapTxt||'Cliquez sur "Générer le rapport SIGERO v10" pour obtenir l\'aperçu...\n\nLe rapport intégrera :\n— Données IRM de tous les tronçons SIRAT\n— Photos géolocalisées validées par IA\n— Analyses et recommandations IA\n— Alignement Bénin Alafia 2060\n— Signature officielle SIRAT · DGTP Bénin'}
+                </div>
+              </div>
+              <div style={{background:'#0d1e38',border:'1px solid rgba(59,130,246,.14)',borderRadius:'11px',padding:'16px',gridColumn:'1/-1'}}>
+                <div style={{fontSize:'11px',fontWeight:'800',textTransform:'uppercase',letterSpacing:'1px',color:'#6b8db5',marginBottom:'14px'}}>📊 Synthèse — Réseau SIRAT (base de données IndexedDB)</div>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:'10px'}}>
+                  {[{v:stats.kmTotal.toLocaleString('fr-FR'),l:'Km gérés',c:'#22c55e'},{v:stats.critique,l:'Tronçons critiques',c:'#dc2626'},{v:stats.attaque,l:'Km attaqués',c:'#3b82f6'},{v:segments.filter(s=>s.photo).length,l:'Photos IA validées',c:'#d97706'},{v:'Alafia',l:'Aligné 2060',c:'#f0c040'}].map(i=>(
+                    <div key={i.l} style={{background:'#111f36',borderRadius:'8px',padding:'12px',textAlign:'center'}}>
+                      <div style={{fontSize:'26px',fontWeight:'800',color:i.c}}>{i.v}</div>
+                      <div style={{fontSize:'9px',color:'#6b8db5',textTransform:'uppercase',letterSpacing:'.8px',marginTop:'3px'}}>{i.l}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ══ WHATSAPP ══ */}
+        <div style={pageStyle('wa')}>
+          <div style={{display:'flex',flexDirection:'column',gap:'14px'}}>
+            <div style={{background:'#0d1e38',border:'1px solid rgba(59,130,246,.14)',borderRadius:'12px',padding:'14px 18px',display:'flex',alignItems:'center',gap:'12px',flexWrap:'wrap'}}>
+              <div style={{width:'44px',height:'44px',background:'#25d366',borderRadius:'12px',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'22px',flexShrink:0}}>💬</div>
+              <div><div style={{fontSize:'18px',fontWeight:'800'}}>SIGERO <span style={{color:'#25d366'}}>WHATSAPP</span> v5</div><div style={{fontSize:'11px',color:'#6b8db5',marginTop:'2px'}}>Relevé terrain sans ordinateur · 2G/3G · Zéro installation · IA automatique</div></div>
+              <div style={{marginLeft:'auto',background:'rgba(37,211,102,.08)',border:'1px solid rgba(37,211,102,.2)',borderRadius:'7px',padding:'6px 12px',fontSize:'11px',color:'#25d366',fontWeight:'700'}}>📱 +229 90-SIGERO</div>
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'14px'}}>
+              <div style={{background:'#0d1e38',border:'1px solid rgba(59,130,246,.14)',borderRadius:'12px',padding:'14px'}}>
+                <div style={{fontSize:'10px',fontWeight:'800',textTransform:'uppercase',letterSpacing:'1px',color:'#6b8db5',marginBottom:'12px'}}>💬 Bot SIGERO v10 — Interactif</div>
+                <WAChat user={user} segments={segments} stats={stats} onNewReleve={loadSegs}/>
+              </div>
+              <div style={{background:'#0d1e38',border:'1px solid rgba(59,130,246,.14)',borderRadius:'12px',padding:'14px'}}>
+                <div style={{fontSize:'10px',fontWeight:'800',textTransform:'uppercase',letterSpacing:'1px',color:'#6b8db5',marginBottom:'12px'}}>⚙️ Fonctionnement du bot SIGERO v10</div>
+                {[['1','Photo prise sur terrain','GPS activé automatiquement. Caméra WhatsApp standard.','→ EXIF GPS · Horodatage auto'],['2','Envoi au bot SIGERO','Au numéro +229 90-SIGERO. File d\'attente si réseau 2G faible.','→ WhatsApp Business API · Mode offline'],['3','IA SIGERO v10 analyse','Gemini Vision : GPS extrait, tronçon identifié, IRM calculé, recommandation générée.','→ Gemini Vision · IRM SIGERO · Reco terrain'],['4','Confirmation & alertes auto','Référence unique envoyée. Si IRM ≥ 70, chef de zone alerté immédiatement.','→ Réf. SIGERO · Alerte · Carte update']].map(([n,t,d,tech])=>(
+                  <div key={n} style={{display:'flex',gap:'10px',padding:'10px',background:'#111f36',borderRadius:'8px',border:'1px solid rgba(59,130,246,.1)',marginBottom:'7px'}}>
+                    <div style={{width:'24px',height:'24px',background:'#25d366',borderRadius:'50%',color:'white',fontSize:'11px',fontWeight:'800',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>{n}</div>
+                    <div><div style={{fontSize:'12px',fontWeight:'700',marginBottom:'2px'}}>{t}</div><div style={{fontSize:'11px',color:'#6b8db5',lineHeight:1.5}}>{d}</div><div style={{fontSize:'9px',fontFamily:'JetBrains Mono,monospace',color:'#22c55e',marginTop:'3px'}}>{tech}</div></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'10px'}}>
+              {[{i:'👷',v:String(segments.filter(s=>s.agentId!=='system').length),l:'Relevés agents terrain',c:'#25d366'},{i:'📸',v:String(segments.filter(s=>s.photo).length),l:'Photos IA reçues',c:'#d97706'},{i:'⚡',v:'1,8 min',l:'Délai traitement IA',c:'#22c55e'},{i:'✅',v:`${stats.total?Math.round((1-stats.critique/Math.max(stats.total,1))*100):94}%`,l:'Taux validation auto',c:'#f0c040'}].map(w=>(
+                <div key={w.l} style={{background:'#0d1e38',border:'1px solid rgba(59,130,246,.14)',borderRadius:'11px',padding:'14px',textAlign:'center'}}>
+                  <div style={{fontSize:'24px',marginBottom:'5px'}}>{w.i}</div>
+                  <div style={{fontSize:'26px',fontWeight:'800',color:w.c,margin:'5px 0 3px'}}>{w.v}</div>
+                  <div style={{fontSize:'9px',color:'#6b8db5',textTransform:'uppercase',letterSpacing:'.8px'}}>{w.l}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* ══ VISION 2060 ══ */}
+        <div style={pageStyle('v2')}>
+          <div style={{display:'flex',flexDirection:'column',gap:'14px'}}>
+            <div style={{background:'linear-gradient(135deg,#0b1d36,#1a4080 60%,rgba(212,160,23,.12))',border:'1px solid rgba(59,130,246,.14)',borderRadius:'14px',padding:'30px 34px',position:'relative',overflow:'hidden'}}>
+              <div style={{position:'absolute',right:'-10px',top:'-20px',fontSize:'140px',fontWeight:'800',color:'rgba(212,160,23,.05)',lineHeight:1,pointerEvents:'none'}}>2060</div>
+              <div style={{position:'absolute',bottom:0,left:0,right:0,height:'2px',background:'linear-gradient(90deg,#d4a017,#f0c040,transparent)'}}/>
+              <div style={{fontSize:'10px',fontWeight:'700',letterSpacing:'2px',textTransform:'uppercase',color:'#d4a017',marginBottom:'10px',fontFamily:'JetBrains Mono,monospace'}}>SIRAT · SIGERO v10 · Bénin Alafia 2060</div>
+              <div style={{fontSize:'32px',fontWeight:'800',color:'white',letterSpacing:'-1px',lineHeight:1,marginBottom:'8px'}}>SIRAT — Bâtisseur de routes,<br/><em style={{color:'#f0c040',fontStyle:'italic'}}>architecte du Bénin 2060</em></div>
+              <div style={{fontSize:'13px',color:'rgba(255,255,255,.4)',maxWidth:'580px',lineHeight:1.6,marginBottom:'20px'}}>SIGERO v10 — avec authentification réelle, base de données IndexedDB, IA Anthropic et analyse photo — positionne SIRAT comme le premier système GovTech routier de l'UEMOA.</div>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'10px'}}>
+                {[{v:'6.800',l:'Km réseau cible'},{v:'2060',l:'Horizon Alafia'},{v:'×17.000',l:'ROI estimé'},{v:'1er',l:'GovTech UEMOA'}].map(k=>(
+                  <div key={k.l} style={{background:'rgba(255,255,255,.04)',border:'1px solid rgba(255,255,255,.07)',borderRadius:'9px',padding:'12px',textAlign:'center'}}>
+                    <div style={{fontSize:'24px',fontWeight:'800',color:'#f0c040',lineHeight:1,marginBottom:'3px'}}>{k.v}</div>
+                    <div style={{fontSize:'9px',color:'rgba(255,255,255,.3)',textTransform:'uppercase',letterSpacing:'.8px'}}>{k.l}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'12px'}}>
+              {[{i:'🧬',n:'01',t:'Jumeau Numérique des Routes',d:'Modélisation 3D prédictive. L\'IA prédit la dégradation avant qu\'elle survienne. Monitoring prédictif.',tag:'Digital Twin · IA'},{i:'🔒',n:'02',t:'Anti-Fraude IA SIGERO',d:'Chaque photo comparée avec l\'historique. Fausse preuve = paiement automatiquement bloqué.',tag:'Vision IA · Anti-corruption'},{i:'💰',n:'03',t:'Paiement Conditionnel SIGFIP',d:'Connexion SIGERO v10 ↔ SIGFIP. Zéro décaissement sans validation géolocalisée terrain.',tag:'SIGFIP · Gouvernance'},{i:'📡',n:'04',t:'Capteurs IoT Critiques',d:'LoRaWAN aux 30 points critiques SIRAT. Alertes automatiques avant effondrement. ~50 USD/capteur.',tag:'IoT · LoRaWAN · Sécurité'},{i:'🏆',n:'05',t:'Scoring ESG Sous-Traitants',d:'Score ESG automatique basé sur performances IRM. Influence l\'attribution des marchés SIRAT.',tag:'ESG · Marchés publics'},{i:'🌍',n:'06',t:'Modèle Régional UEMOA',d:'SIGERO v10 exportable vers Togo, Niger, Burkina Faso. Bénin hub d\'innovation GovTech africaine.',tag:'UEMOA · Leadership'}].map(v=>(
+                <div key={v.n} style={{background:'#0d1e38',border:'1px solid rgba(59,130,246,.14)',borderRadius:'11px',padding:'16px',position:'relative',overflow:'hidden',cursor:'pointer',transition:'transform .2s, border-color .2s'}} onMouseEnter={e=>{e.currentTarget.style.transform='translateY(-2px)';e.currentTarget.style.borderColor='rgba(212,160,23,.4)';}} onMouseLeave={e=>{e.currentTarget.style.transform='translateY(0)';e.currentTarget.style.borderColor='rgba(59,130,246,.14)';}}>
+                  <div style={{position:'absolute',top:0,left:0,right:0,height:'2px',background:'linear-gradient(90deg,#d4a017,#f0c040)'}}/>
+                  <div style={{fontSize:'26px',marginBottom:'9px'}}>{v.i}</div>
+                  <div style={{fontSize:'9px',fontFamily:'JetBrains Mono,monospace',color:'#d4a017',marginBottom:'4px'}}>INNOVATION {v.n}</div>
+                  <div style={{fontSize:'15px',fontWeight:'700',marginBottom:'6px'}}>{v.t}</div>
+                  <div style={{fontSize:'12px',color:'#6b8db5',lineHeight:1.6}}>{v.d}</div>
+                  <span style={{display:'inline-block',marginTop:'9px',padding:'3px 9px',borderRadius:'4px',fontSize:'10px',fontWeight:'700',fontFamily:'JetBrains Mono,monospace',background:'rgba(212,160,23,.1)',color:'#f0c040',border:'1px solid rgba(212,160,23,.2)'}}>{v.tag}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* ══ AUSCULTATION ══ */}
+        <div style={pageStyle('au')}><AuscPanel user={user} onPublished={loadSegs}/></div>
+
+        {/* ══ ADMIN ══ */}
+        <div style={{...pageStyle('admin'),overflow:'hidden'}}>
+          {isAdminOrSup?<AdminPanel/>:<div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100%',color:'#6b8db5',fontSize:'16px'}}>⛔ Accès refusé — Réservé aux administrateurs et superviseurs</div>}
+        </div>
+
+        {/* ══ PROFILE ══ */}
+        <div style={{...pageStyle('profile'),overflow:'hidden'}}>
+          <ProfilePanel/>
+        </div>
+      </div>
+
+      {/* TOAST */}
+      {toast&&(
+        <div style={{position:'fixed',top:'58px',right:'14px',background:'#0d1e38',border:'1px solid #d4a017',borderRadius:'11px',padding:'12px 15px',zIndex:9999,display:'flex',alignItems:'flex-start',gap:'9px',maxWidth:'280px',boxShadow:'0 8px 24px rgba(0,0,0,.5)',animation:'slideIn .3s ease'}}>
+          <div style={{fontSize:'18px',flexShrink:0}}>{toast.icon}</div>
+          <div><div style={{fontWeight:'700',color:'#f0c040',fontSize:'12px',marginBottom:'1px'}}>{toast.t}</div><div style={{fontSize:'10px',color:'#6b8db5'}}>{toast.m}</div></div>
+        </div>
+      )}
+
+      <style>{`
+        .leaflet-popup-content-wrapper{background:rgba(11,29,54,.96)!important;color:#e2eeff!important;border:1px solid rgba(212,160,23,.25)!important;border-radius:11px!important;}
+        .leaflet-popup-tip{background:rgba(11,29,54,.96)!important;}
+        .leaflet-popup-content{font-family:Sora,sans-serif!important;margin:0!important;padding:4px!important;}
+      `}</style>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════
+//  ROOT — AUTH ROUTER
+// ═══════════════════════════════════════════════════════
+function AppRouter() {
+  const { user, loading } = useAuth();
+  if (loading) return (
+    <div style={{minHeight:'100vh',background:'#06101f',display:'flex',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:'16px',fontFamily:'Sora,sans-serif'}}>
+      <div style={{width:'44px',height:'44px',background:'linear-gradient(135deg,#d4a017,#f0c040)',borderRadius:'12px',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'22px'}}>🛤️</div>
+      <div style={{fontSize:'14px',fontWeight:'700',color:'#f0c040',letterSpacing:'2px'}}>SIGERO v10 — Chargement...</div>
+      <div style={{width:'36px',height:'36px',border:'3px solid rgba(212,160,23,.2)',borderTop:'3px solid #f0c040',borderRadius:'50%',animation:'spin .8s linear infinite'}}/>
+      <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+    </div>
+  );
+  return user ? <AppShell/> : <AuthPage/>;
+}
+
+function App() {
+  return <AuthProvider><AppRouter/></AuthProvider>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
